@@ -83,7 +83,7 @@ public/homepage/
 | 커리큘럼 (`curriculum`) | 은행·주식·저축·노동·부동산 카드 5개 가로, 아이콘 + 한 줄 설명 | 2열 그리드 |
 | 게임 소개 (`game`) | 3단계(팀 구성 → 경제 활동 → 결과 리포트) + [보드게임 시작] CTA | 세로 스텝 |
 | 선생님 소개 (`teachers`) | 카드 3개: 사진, 이름, "Teacher", INSTAGRAM ↗ | 1열 |
-| 갤러리 (`gallery`) | 4열 그리드, 두 번째 칸은 세로 2칸 차지, 총 8칸 | 2열, 큰 칸 없음 |
+| 갤러리 (`gallery`) | 4열 × 2행 그리드, 두 번째 칸은 세로 2칸 차지, 총 7칸 (PDF와 동일) | 2열, 큰 칸 없음 |
 | 푸터 (`contact`) | 회색 배경, 학원명 · 연락처 · 주소 · 상담/가맹 문의 안내 · © | 세로 배치 |
 
 **메뉴 → 앵커:** 머니빌리지 소개 `#about`, 가맹기관 문의 `#contact`, 커리큘럼 `#curriculum`, 게임 소개 `#game`, 갤러리 `#gallery`. 각 섹션에 고정 헤더 높이만큼 `scroll-margin-top`을 둔다.
@@ -93,14 +93,16 @@ public/homepage/
 ## 7. 데이터 형태 (`homeContent.js`)
 
 ```js
-export const NAV_ITEMS = [{ label, href }]           // 앵커 메뉴
+// image = { src, alt } — src가 null이면 회색 플레이스홀더
+export const NAV_ITEMS = [{ label, href }]                       // 앵커 메뉴
+export const HEADER_ACTIONS = { admin: { label, to }, start: { label, to } }
 export const HERO = { title, ctas: [{ label, to, variant }] }
 export const ABOUT = { eyebrow, titleLines, subtitle, image, introTitle, introBody }
-export const CURRICULUM = [{ key, title, description, icon }]
-export const GAME_STEPS = [{ title, description }]
-export const TEACHERS = [{ name, role, image, instagram }]   // image·instagram은 null 허용
-export const GALLERY = [{ image, alt, featured }]           // featured: 세로 2칸
-export const CONTACT = { academyName, phone, address, inquiry }  // 빈 값이면 해당 항목 숨김
+export const CURRICULUM = { title, subtitle, items: [{ key, icon, title, description }] }
+export const GAME_INTRO = { title, subtitle, steps: [{ title, description }], cta: { label, to } }
+export const TEACHERS = { title, subtitle, items: [{ name, role, image, instagram }] }  // instagram은 null 허용
+export const GALLERY = { title, subtitle, items: [{ image, featured }] }  // featured: PC에서 세로 2칸
+export const CONTACT = { academyName, inquiry, phone, address, copyright }  // 빈 값이면 해당 항목 숨김
 ```
 
 ## 8. 오류 처리·엣지 케이스
