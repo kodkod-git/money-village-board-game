@@ -156,9 +156,9 @@ export default function RankingPage() {
   }
 
   function handleRowClick(row) {
-    // 게임에 참여하지 않은 방문자는 메인 화면에서 시작하게 한다.
+    // 게임에 참여하지 않은 방문자는 게임 시작 화면에서 시작하게 한다.
     if (!row || row.isPlaceholder) {
-      navigate('/')
+      navigate('/game')
       return
     }
     setViewingPlayer(row)
@@ -166,7 +166,7 @@ export default function RankingPage() {
 
   return (
     <div className={styles.page}>
-      {isV2 ? <BackButton to="/" label="처음으로" /> : <BackButton />}
+      {isV2 ? <BackButton to="/game" label="처음으로" /> : <BackButton />}
       <div className={styles.shareActions}>
         {isV2 && (
           <>

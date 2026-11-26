@@ -13,7 +13,7 @@ function renderAt(path) {
         <Route path="/result/:sessionId" element={<RankingPage />} />
         <Route path="/ranking/official" element={<div>공식 랭킹 화면</div>} />
         <Route path="/join-code" element={<div>팀코드 입력 화면</div>} />
-        <Route path="/" element={<div>메인 화면</div>} />
+        <Route path="/game" element={<div>메인 화면</div>} />
       </Routes>
     </MemoryRouter>
   )
@@ -315,6 +315,12 @@ describe('RankingPage', () => {
     renderAt('/result/session-1')
     await waitFor(() => expect(screen.getByText('전체')).toBeInTheDocument())
     expect(screen.getByRole('button', { name: '처음으로' })).toBeInTheDocument()
+  })
+
+  it('처음으로 버튼을 누르면 게임 시작 화면(/game)으로 이동한다', async () => {
+    renderAt('/result/session-1')
+    await userEvent.click(await screen.findByRole('button', { name: '처음으로' }))
+    expect(screen.getByText('메인 화면')).toBeInTheDocument()
   })
 
   it('플레이어 행 클릭 시 관리자 수정화면과 동일한 읽기전용 상세보기를 연다', async () => {
