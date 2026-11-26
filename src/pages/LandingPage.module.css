@@ -167,8 +167,18 @@
 
 .footer {
   margin-top: clamp(20px, calc(46px * var(--sy)), 46px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   font-size: clamp(10px, calc(12px * min(var(--sx), var(--sy))), 12px);
   font-weight: 400;
   line-height: 1.33;
   color: var(--disabled);
+}
+
+.homeLink {
+  color: var(--ink-2);
+  font-weight: 700;
+  text-decoration: underline;
 }

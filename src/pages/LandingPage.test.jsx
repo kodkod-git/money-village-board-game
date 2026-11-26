@@ -28,4 +28,9 @@ describe('LandingPage', () => {
     render(<MemoryRouter><LandingPage /></MemoryRouter>)
     expect(screen.getByText('관전자').closest('button')).toBeDisabled()
   })
+
+  it('홈페이지로 가기 링크가 /로 연결된다', () => {
+    render(<MemoryRouter><LandingPage /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: '홈페이지로 가기' })).toHaveAttribute('href', '/')
+  })
 })

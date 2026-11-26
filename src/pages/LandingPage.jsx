@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import useBodyClass from '../hooks/useBodyClass'
 import styles from './LandingPage.module.css'
 
@@ -40,7 +40,10 @@ export default function LandingPage() {
           우리 아이 경제 잠재력 테스트
         </button>
       </div>
-      <footer className={styles.footer}>© 2026 머니빌리지</footer>
+      <footer className={styles.footer}>
+        <Link to="/" className={styles.homeLink}>홈페이지로 가기</Link>
+        <span>© 2026 머니빌리지</span>
+      </footer>
     </div>
   )
 }
