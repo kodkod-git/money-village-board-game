@@ -269,6 +269,42 @@ body.guide-mode #root {
   }
 }
 
+/* 학원 홈페이지(/) 전용 모드. 앱 공통 폰 프레임(#root 카드)과 배경 장식을 모두 풀고
+   일반 웹페이지처럼 문서 전체를 스크롤한다. contain: layout도 반드시 해제해야 한다 —
+   남아 있으면 #root가 position: fixed의 기준이 돼서 모바일 메뉴 패널이 뷰포트가 아니라
+   #root 기준으로 붙는다. 선택자 특이도(class+id+element)가 768px/1024px/480px 구간의
+   일반 #root 규칙보다 높아서 항상 우선 적용된다. */
+body.home-mode {
+  display: block;
+  height: auto;
+  padding: 0;
+  background: #ffffff;
+}
+
+body.home-mode::before,
+body.home-mode::after {
+  display: none;
+}
+
+body.home-mode #root {
+  width: 100%;
+  height: auto;
+  aspect-ratio: unset;
+  max-height: none;
+  min-height: 100dvh;
+  overflow: visible;
+  contain: none;
+  container-type: normal;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: #ffffff;
+}
+
+html:has(body.home-mode) {
+  scroll-behavior: smooth;
+}
+
 /* 관리자 화면의 모바일 기준: 767px 이하가 모바일, 768px 이상이 PC·태블릿이다.
    CSS 변수는 @media 조건에 쓸 수 없어 각 CSS에 @media (max-width: 767px)로
    직접 적고, 컴포넌트를 나눌 때는 useIsAdminMobile 훅을 쓴다. */
