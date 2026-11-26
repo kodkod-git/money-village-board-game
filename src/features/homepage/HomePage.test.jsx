@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, it, expect } from 'vitest'
@@ -40,5 +42,18 @@ describe('HomePage', () => {
     expect(document.body).toHaveClass('home-mode')
     unmount()
     expect(document.body).not.toHaveClass('home-mode')
+  })
+})
+
+// jsdom은 index.css를 불러오지 않아 레이아웃 누락을 렌더링 테스트로 잡을 수 없다.
+// home-mode 클래스가 실제로 폰 프레임을 푸는 규칙을 갖고 있는지 파일 내용으로 확인한다.
+describe('home-mode 전역 스타일', () => {
+  it('index.css에 #root 폰 프레임을 해제하는 규칙이 있다', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+    const rule = css.match(/body\.home-mode #root\s*\{([^}]*)\}/)
+    expect(rule).not.toBeNull()
+    expect(rule[1]).toMatch(/overflow:\s*visible/)
+    expect(rule[1]).toMatch(/contain:\s*none/)
+    expect(rule[1]).toMatch(/width:\s*100%/)
   })
 })
