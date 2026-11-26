@@ -1,0 +1,45 @@
+.grid {
+  margin-top: 32px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(16px, 2.4vw, 32px);
+  list-style: none;
+}
+
+.card {
+  padding: 12px 12px 20px;
+  border: 1px solid var(--home-line);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.photo {
+  aspect-ratio: 1 / 0.95;
+  overflow: hidden;
+}
+
+.name {
+  margin-top: 20px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.role {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--home-ink-2);
+}
+
+.instagram {
+  display: inline-block;
+  margin-top: 20px;
+  font-size: 12px;
+  color: var(--home-ink-2);
+  text-decoration: none;
+}
+
+@media (max-width: 767px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
