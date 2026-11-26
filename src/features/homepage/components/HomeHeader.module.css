@@ -1,0 +1,162 @@
+/* 주의: .header에 backdrop-filter/transform을 걸면 모바일 메뉴(position: fixed)의
+   기준이 헤더 박스로 바뀌어 메뉴가 64px 안에 갇힌다. 불투명 배경만 쓴다. */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  height: var(--home-header-h);
+  background: #ffffff;
+  border-bottom: 1px solid var(--home-line);
+}
+
+.inner {
+  max-width: var(--home-max);
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 var(--home-gutter);
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--home-ink);
+  text-decoration: none;
+}
+
+.logoIcon {
+  width: 28px;
+  height: 28px;
+}
+
+.menu {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.navList {
+  display: flex;
+  gap: clamp(16px, 2.4vw, 32px);
+  list-style: none;
+}
+
+.navLink {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--home-ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.navLink:hover {
+  color: var(--home-blue);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.adminLink {
+  font-size: 14px;
+  color: var(--home-ink-2);
+  text-decoration: none;
+}
+
+.startBtn {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 8px;
+  background: var(--home-blue);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.menuToggle {
+  display: none;
+  margin-left: auto;
+  width: 40px;
+  height: 40px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 8px;
+  background: transparent;
+}
+
+.bar {
+  width: 22px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--home-ink);
+}
+
+@media (max-width: 1023px) {
+  .menuToggle {
+    display: flex;
+  }
+
+  .menu {
+    display: none;
+    position: fixed;
+    top: var(--home-header-h);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 24px;
+    padding: 24px var(--home-gutter);
+    background: #ffffff;
+    overflow-y: auto;
+  }
+
+  .menuOpen {
+    display: flex;
+  }
+
+  .navList {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .navLink {
+    display: block;
+    padding: 16px 0;
+    font-size: 17px;
+    border-bottom: 1px solid var(--home-line);
+  }
+
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .adminLink {
+    padding: 12px 0;
+    text-align: center;
+  }
+
+  .startBtn {
+    justify-content: center;
+    height: 48px;
+    font-size: 16px;
+  }
+}
