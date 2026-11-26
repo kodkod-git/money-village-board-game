@@ -14,9 +14,19 @@ export default function HomeHeader({ navItems, actions }) {
       if (event.key === 'Escape') setMenuOpen(false)
     }
     document.addEventListener('keydown', handleKeyDown)
+    // 뷰포트가 데스크톱 폭으로 넓어지면 햄버거가 사라지므로 메뉴 상태도 닫는다.
+    let desktop = null
+    function handleDesktopChange(event) {
+      if (event.matches) setMenuOpen(false)
+    }
+    if (typeof window.matchMedia === 'function') {
+      desktop = window.matchMedia('(min-width: 1024px)')
+      desktop.addEventListener('change', handleDesktopChange)
+    }
     return () => {
       document.body.style.overflow = prevOverflow
       document.removeEventListener('keydown', handleKeyDown)
+      if (desktop) desktop.removeEventListener('change', handleDesktopChange)
     }
   }, [menuOpen])
 

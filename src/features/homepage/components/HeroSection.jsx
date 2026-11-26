@@ -11,7 +11,7 @@ export default function HeroSection({ hero }) {
         <h1 className={styles.title}>{hero.title}</h1>
         <div className={styles.ctas}>
           {hero.ctas.map((cta) => (
-            <Link key={cta.to} to={cta.to} className={`${styles.cta} ${styles[cta.variant]}`}>
+            <Link key={cta.to} to={cta.to} className={`${styles.cta} ${styles[cta.variant] ?? ''}`}>
               {cta.label}
             </Link>
           ))}

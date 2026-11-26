@@ -24,7 +24,7 @@ describe('TeacherSection', () => {
       ],
     }
     render(<TeacherSection teachers={teachers} />)
-    const links = screen.getAllByRole('link', { name: /INSTAGRAM/ })
+    const links = screen.getAllByRole('link', { name: /인스타그램/ })
     expect(links).toHaveLength(1)
     expect(links[0]).toHaveAttribute('href', 'https://instagram.com/kim')
     expect(links[0]).toHaveAttribute('target', '_blank')

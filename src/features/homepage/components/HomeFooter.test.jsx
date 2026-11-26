@@ -7,9 +7,9 @@ describe('HomeFooter', () => {
   it('id가 contact인 footer에 학원명·문의 안내·저작권을 보여준다', () => {
     const { container } = render(<HomeFooter contact={CONTACT} />)
     expect(container.querySelector('footer#contact')).not.toBeNull()
-    expect(screen.getByText('코드코드 학원')).toBeInTheDocument()
+    expect(screen.getByText(CONTACT.academyName)).toBeInTheDocument()
     expect(screen.getByText(CONTACT.inquiry)).toBeInTheDocument()
-    expect(screen.getByText('© 2026 머니빌리지')).toBeInTheDocument()
+    expect(screen.getByText(CONTACT.copyright)).toBeInTheDocument()
   })
 
   it('비어 있는 연락처 항목은 숨긴다', () => {
@@ -20,7 +20,7 @@ describe('HomeFooter', () => {
   })
 
   it('연락처가 모두 비어 있으면 연락처 목록을 그리지 않는다', () => {
-    const { container } = render(<HomeFooter contact={CONTACT} />)
+    const { container } = render(<HomeFooter contact={{ ...CONTACT, phone: '', address: '' }} />)
     expect(container.querySelector('dl')).toBeNull()
   })
 })

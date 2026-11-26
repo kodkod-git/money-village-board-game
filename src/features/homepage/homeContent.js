@@ -76,7 +76,7 @@ export const GALLERY = {
   title: '머니빌리지 갤러리',
   subtitle: '코드코드 선생님들이 정성껏 담아낸 우리 아이들의 생생한 성장 기록을 확인해 보세요.',
   // featured: PC 그리드에서 세로 2칸을 차지하는 큰 칸 (PDF의 두 번째 칸)
-  items: Array.from({ length: 8 }, (_, i) => ({
+  items: Array.from({ length: 7 }, (_, i) => ({
     image: { src: null, alt: `수업 활동 사진 ${i + 1}` },
     featured: i === 1,
   })),

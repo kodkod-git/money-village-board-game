@@ -9,9 +9,9 @@ export default function GallerySection({ gallery }) {
         <h2 className={layout.sectionTitle}>{gallery.title}</h2>
         <p className={layout.sectionSubtitle}>{gallery.subtitle}</p>
         <div className={styles.grid}>
-          {gallery.items.map((item) => (
+          {gallery.items.map((item, i) => (
             <div
-              key={item.image.alt}
+              key={i}
               data-featured={item.featured ? 'true' : 'false'}
               className={`${styles.cell} ${item.featured ? styles.featured : ''}`}
             >

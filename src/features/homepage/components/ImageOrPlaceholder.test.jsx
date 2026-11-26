@@ -15,12 +15,14 @@ describe('ImageOrPlaceholder', () => {
     render(<ImageOrPlaceholder image={{ src: null, alt: '선생님1 사진' }} />)
     const placeholder = screen.getByTestId('image-placeholder')
     expect(placeholder).toHaveAttribute('aria-label', '선생님1 사진')
-    expect(screen.queryByRole('img', { name: '선생님1 사진' }).tagName).toBe('DIV')
+    expect(screen.getByRole('img', { name: '선생님1 사진' }).tagName).toBe('DIV')
   })
 
   it('image 자체가 null이어도 플레이스홀더를 렌더링한다', () => {
     render(<ImageOrPlaceholder image={null} />)
-    expect(screen.getByTestId('image-placeholder')).toBeInTheDocument()
+    const placeholder = screen.getByTestId('image-placeholder')
+    expect(placeholder).toHaveAttribute('aria-hidden', 'true')
+    expect(placeholder).not.toHaveAttribute('role')
   })
 
   it('이미지 로드에 실패하면 플레이스홀더로 바뀐다', () => {

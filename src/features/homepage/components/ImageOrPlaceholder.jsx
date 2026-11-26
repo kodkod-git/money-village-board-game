@@ -10,10 +10,10 @@ export default function ImageOrPlaceholder({ image, className = '', loading = 'l
   const alt = image?.alt ?? ''
 
   if (!image?.src || failed) {
+    const a11y = alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': 'true' }
     return (
       <div
-        role="img"
-        aria-label={alt}
+        {...a11y}
         data-testid="image-placeholder"
         className={`${styles.placeholder} ${className}`}
       />

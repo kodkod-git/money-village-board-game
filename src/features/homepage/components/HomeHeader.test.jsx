@@ -1,7 +1,8 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, it, expect, afterEach } from 'vitest'
+import { act } from 'react'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import HomeHeader from './HomeHeader'
 import { NAV_ITEMS, HEADER_ACTIONS } from '../homeContent'
 
@@ -67,5 +68,26 @@ describe('HomeHeader', () => {
     await userEvent.click(screen.getByRole('button', { name: '메뉴 열기' }))
     unmount()
     expect(document.body.style.overflow).toBe('')
+  })
+
+  it('메뉴가 열린 채 데스크톱 폭으로 넓어지면 메뉴를 닫고 스크롤 잠금을 해제한다', async () => {
+    let listener
+    const original = window.matchMedia
+    window.matchMedia = vi.fn(() => ({
+      matches: false,
+      addEventListener: (_type, fn) => { listener = fn },
+      removeEventListener: vi.fn(),
+    }))
+    try {
+      renderHeader()
+      await userEvent.click(screen.getByRole('button', { name: '메뉴 열기' }))
+      expect(document.body.style.overflow).toBe('hidden')
+      act(() => listener({ matches: true }))
+      expect(screen.getByRole('button', { name: '메뉴 열기' })).toHaveAttribute('aria-expanded', 'false')
+      expect(document.body.style.overflow).toBe('')
+    } finally {
+      if (original) window.matchMedia = original
+      else delete window.matchMedia
+    }
   })
 })

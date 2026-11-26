@@ -9,8 +9,8 @@ export default function TeacherSection({ teachers }) {
         <h2 className={layout.sectionTitle}>{teachers.title}</h2>
         <p className={layout.sectionSubtitle}>{teachers.subtitle}</p>
         <ul className={styles.grid}>
-          {teachers.items.map((teacher) => (
-            <li key={teacher.name} className={styles.card}>
+          {teachers.items.map((teacher, i) => (
+            <li key={i} className={styles.card}>
               <div className={styles.photo}>
                 <ImageOrPlaceholder image={teacher.image} />
               </div>
@@ -21,9 +21,10 @@ export default function TeacherSection({ teachers }) {
                   href={teacher.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label={`${teacher.name} 인스타그램 (새 창)`}
                   className={styles.instagram}
                 >
-                  INSTAGRAM ↗
+                  INSTAGRAM <span aria-hidden="true">↗</span>
                 </a>
               )}
             </li>
