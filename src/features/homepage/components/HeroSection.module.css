@@ -1,0 +1,87 @@
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: clamp(420px, 60vw, 640px);
+  overflow: hidden;
+  background: linear-gradient(135deg, #ffc629 0%, #ffa51f 100%);
+}
+
+/* PDF의 물결 모양 배경을 CSS 블롭으로 흉내 낸다. */
+.blob {
+  position: absolute;
+  border-radius: 42% 58% 63% 37% / 45% 40% 60% 55%;
+}
+
+.blobA {
+  width: 70vw;
+  height: 70vw;
+  max-width: 900px;
+  max-height: 900px;
+  top: -20vw;
+  right: -18vw;
+  background: rgba(255, 214, 77, 0.55);
+}
+
+.blobB {
+  width: 50vw;
+  height: 50vw;
+  max-width: 640px;
+  max-height: 640px;
+  bottom: -26vw;
+  left: -16vw;
+  background: rgba(255, 186, 40, 0.6);
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+}
+
+.title {
+  font-size: clamp(32px, 5vw, 56px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #111111;
+}
+
+.ctas {
+  margin-top: 32px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 180px;
+  height: 52px;
+  padding: 0 24px;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.primary {
+  background: var(--home-blue);
+  color: #ffffff;
+}
+
+.secondary {
+  background: #ffffff;
+  color: var(--home-ink);
+}
+
+@media (max-width: 767px) {
+  .ctas {
+    flex-direction: column;
+  }
+
+  .cta {
+    width: 100%;
+  }
+}
