@@ -1,0 +1,46 @@
+.footer {
+  padding: clamp(40px, 6vw, 64px) 0;
+  background: #e5e5e5;
+  scroll-margin-top: var(--home-header-h);
+  color: var(--home-ink);
+}
+
+.name {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.inquiry {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--home-ink-2);
+}
+
+.details {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  font-size: 14px;
+}
+
+.detail {
+  display: flex;
+  gap: 8px;
+}
+
+.detail dt {
+  font-weight: 600;
+}
+
+.copyright {
+  margin-top: 24px;
+  font-size: 12px;
+  color: var(--home-ink-2);
+}
+
+@media (max-width: 767px) {
+  .details {
+    flex-direction: column;
+  }
+}
