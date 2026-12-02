@@ -2,15 +2,31 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, it, expect } from 'vitest'
 import App from './App'
+import { HERO } from './features/homepage/content/main'
 
 function renderAt(path) {
   return render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
 }
 
 describe('App routing', () => {
-  it('/ 에서 학원 홈페이지를 렌더링한다', async () => {
+  it('/ 에서 홈페이지 메인을 렌더링한다', async () => {
     renderAt('/')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Play the Game, Learn the World.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: HERO.title })).toBeInTheDocument()
+  })
+
+  it('/about 에서 소개 페이지를 렌더링한다', async () => {
+    renderAt('/about')
+    expect(await screen.findByRole('heading', { level: 1, name: '머니빌리지란?' })).toBeInTheDocument()
+  })
+
+  it('/curriculum 에서 커리큘럼 페이지를 렌더링한다', async () => {
+    renderAt('/curriculum')
+    expect(await screen.findByRole('heading', { level: 1, name: '커리큘럼' })).toBeInTheDocument()
+  })
+
+  it('/contact 에서 문의 페이지를 렌더링한다', async () => {
+    renderAt('/contact')
+    expect(await screen.findByRole('heading', { level: 1, name: '가맹·도입 문의' })).toBeInTheDocument()
   })
 
   it('/game 에서 기존 시작 화면을 렌더링한다', async () => {

@@ -4,7 +4,11 @@ import Toaster from './components/Toaster'
 
 // 홈페이지 방문자가 게임 코드를, 게임 참가자가 홈페이지 코드를 미리 내려받지 않도록
 // 모든 페이지를 라우트 단위로 나눠 불러온다.
-const HomePage = lazy(() => import('./features/homepage/HomePage'))
+const HomeLayout = lazy(() => import('./features/homepage/HomeLayout'))
+const MainPage = lazy(() => import('./features/homepage/pages/MainPage'))
+const AboutPage = lazy(() => import('./features/homepage/pages/AboutPage'))
+const CurriculumPage = lazy(() => import('./features/homepage/pages/CurriculumPage'))
+const ContactPage = lazy(() => import('./features/homepage/pages/ContactPage'))
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const TeamCodeInput = lazy(() => import('./pages/TeamCodeInput'))
 const NameInput = lazy(() => import('./pages/NameInput'))
@@ -29,7 +33,12 @@ export default function App() {
     <>
       <Suspense fallback={null}>
         <Routes>
-          <Route path="/" element={<HomePage />} />
+          <Route element={<HomeLayout />}>
+            <Route path="/" element={<MainPage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/curriculum" element={<CurriculumPage />} />
+            <Route path="/contact" element={<ContactPage />} />
+          </Route>
           <Route path="/game" element={<LandingPage />} />
           <Route path="/join-code" element={<TeamCodeInput />} />
           <Route path="/join" element={<NameInput />} />

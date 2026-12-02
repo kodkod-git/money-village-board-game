@@ -301,10 +301,6 @@ body.home-mode #root {
   background: #ffffff;
 }
 
-html:has(body.home-mode) {
-  scroll-behavior: smooth;
-}
-
 /* 관리자 화면의 모바일 기준: 767px 이하가 모바일, 768px 이상이 PC·태블릿이다.
    CSS 변수는 @media 조건에 쓸 수 없어 각 CSS에 @media (max-width: 767px)로
    직접 적고, 컴포넌트를 나눌 때는 useIsAdminMobile 훅을 쓴다. */
