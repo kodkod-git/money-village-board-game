@@ -39,49 +39,18 @@
 }
 
 .title {
-  font-size: clamp(32px, 5vw, 56px);
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  max-width: 14em;
+  font-size: clamp(30px, 4.6vw, 52px);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
   color: #111111;
 }
 
-.ctas {
-  margin-top: 32px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 180px;
-  height: 52px;
-  padding: 0 24px;
-  border-radius: 10px;
-  font-size: 16px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.primary {
-  background: var(--home-blue);
-  color: #ffffff;
-}
-
-.secondary {
-  background: #ffffff;
-  color: var(--home-ink);
-}
-
-@media (max-width: 767px) {
-  .ctas {
-    flex-direction: column;
-  }
-
-  .cta {
-    width: 100%;
-  }
+.subtitle {
+  margin-top: 12px;
+  font-size: clamp(14px, 1.6vw, 18px);
+  font-weight: 600;
+  color: rgba(17, 17, 17, 0.6);
 }

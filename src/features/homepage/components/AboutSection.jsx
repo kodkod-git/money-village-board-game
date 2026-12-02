@@ -1,35 +1,21 @@
-import layout from '../homeLayout.module.css'
+import HomeSection from './HomeSection'
 import ImageOrPlaceholder from './ImageOrPlaceholder'
 import styles from './AboutSection.module.css'
 
-export default function AboutSection({ about }) {
+/** ABT-01 머니빌리지란? — 소개 페이지 첫 섹션이라 제목이 h1이다. */
+export default function AboutSection({ whatIs }) {
   return (
-    <section id="about" className={layout.section}>
-      <div className={layout.container}>
-        <p className={styles.eyebrow}>{about.eyebrow}</p>
-        <h2 className={styles.title}>
-          {about.titleLines.map((line, i) => (
-            <span key={line} className={styles.titleLine}>
-              {line}
-              {i < about.titleLines.length - 1 && <br />}
-            </span>
-          ))}
-        </h2>
-        <p className={layout.sectionSubtitle}>{about.subtitle}</p>
-
+    <HomeSection title={whatIs.title} headingLevel={1}>
+      <div className={styles.grid}>
         <div className={styles.photo}>
-          <ImageOrPlaceholder image={about.image} />
+          <ImageOrPlaceholder image={whatIs.image} loading="eager" />
         </div>
-
-        <div className={styles.intro}>
-          <h3 className={styles.introTitle}>{about.introTitle}</h3>
-          <div className={styles.introBody}>
-            {about.introBody.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-          </div>
+        <div className={styles.body}>
+          {whatIs.body.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
         </div>
       </div>
-    </section>
+    </HomeSection>
   )
 }

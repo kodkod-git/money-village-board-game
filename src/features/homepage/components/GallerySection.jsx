@@ -4,7 +4,7 @@ import styles from './GallerySection.module.css'
 
 export default function GallerySection({ gallery }) {
   return (
-    <section id="gallery" className={layout.section}>
+    <section className={layout.section}>
       <div className={layout.container}>
         <h2 className={layout.sectionTitle}>{gallery.title}</h2>
         <p className={layout.sectionSubtitle}>{gallery.subtitle}</p>
