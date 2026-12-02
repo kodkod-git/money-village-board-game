@@ -1,5 +1,29 @@
-/* 홈페이지 섹션 공용 레이아웃. 각 섹션 컴포넌트가 import해서 쓴다.
-   --home-* 변수는 HomePage.module.css의 .page에서 정의한다. */
+/* 홈페이지 공용 레이아웃·디자인 토큰. HomeLayout이 .page를 붙이고,
+   하위 섹션 CSS 모듈은 --home-* 변수를 상속받아 쓴다. */
+.page {
+  --home-max: 1200px;
+  --home-gutter: clamp(20px, 5vw, 40px);
+  --home-header-h: 64px;
+  --home-yellow: #ffc629;
+  --home-blue: var(--blue-100);
+  --home-ink: #111111;
+  --home-ink-2: #6b7280;
+  --home-line: #e5e7eb;
+  --home-soft: #f7f7f8;
+  --home-placeholder: #d9d9d9;
+
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: var(--home-ink);
+  font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+}
+
+.main {
+  flex: 1;
+}
+
 .container {
   width: 100%;
   max-width: var(--home-max);
@@ -9,7 +33,6 @@
 
 .section {
   padding: clamp(56px, 8vw, 96px) 0;
-  scroll-margin-top: var(--home-header-h);
 }
 
 .sectionTitle {
@@ -19,9 +42,64 @@
   letter-spacing: -0.02em;
 }
 
+h1.sectionTitle {
+  font-size: clamp(28px, 3.6vw, 40px);
+}
+
 .sectionSubtitle {
   margin-top: 8px;
   font-size: clamp(14px, 1.4vw, 16px);
   line-height: 1.6;
   color: var(--home-ink-2);
+}
+
+.sectionBody {
+  margin-top: clamp(24px, 4vw, 40px);
+}
+
+.ctaRow {
+  margin-top: 32px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 180px;
+  height: 52px;
+  padding: 0 24px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.buttonPrimary {
+  background: var(--home-blue);
+  color: #ffffff;
+}
+
+.buttonSecondary {
+  background: #ffffff;
+  border-color: var(--home-line);
+  color: var(--home-ink);
+}
+
+@media (max-width: 767px) {
+  .page {
+    --home-header-h: 56px;
+  }
+
+  .ctaRow {
+    flex-direction: column;
+  }
+
+  .button {
+    width: 100%;
+  }
 }
