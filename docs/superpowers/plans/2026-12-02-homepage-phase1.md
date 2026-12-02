@@ -1019,7 +1019,7 @@ export default function HomeHeader({ navItems, cta }) {
 Run: `npx vitest run src/features/homepage/components/HomeHeader.test.jsx`
 Expected: PASS (10 tests)
 
-`HomePage.test.jsx`는 이 시점에 `HomeHeader`에 옛 props(`actions`)를 넘기므로 깨진다. Task 10에서 지우므로 여기서는 고치지 않는다. 대신 Task 4~9 동안 `npx vitest run src/features/homepage/components src/features/homepage/content src/features/homepage/mailto.test.js`처럼 경로를 지정해 확인한다.
+`HomePage.test.jsx`와 `App.test.jsx`의 `/` 테스트는 이 시점부터 옛 `HomePage`가 `HomeHeader`에 옛 props(`actions`)를 넘기므로 깨진다(Task 9·10에서 해결). Task 10에서 지우므로 여기서는 고치지 않는다. 대신 Task 4~9 동안 `npx vitest run src/features/homepage/components src/features/homepage/content src/features/homepage/mailto.test.js`처럼 경로를 지정해 확인한다.
 
 - [ ] **Step 5: 커밋**
 
@@ -2154,8 +2154,7 @@ Run: `npx vitest run src/features/homepage/components/StageTable.test.jsx` → E
 `EmailInquiry.test.jsx`
 
 ```jsx
-import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import EmailInquiry from './EmailInquiry'
 import { MAIL_TEMPLATE, REPLY_NOTICE } from '../content/contact'
@@ -2213,29 +2212,29 @@ describe('EmailInquiry', () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     renderInquiry()
-    await userEvent.click(screen.getByRole('button', { name: '주소 복사' }))
+    fireEvent.click(screen.getByRole('button', { name: '주소 복사' }))
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('이메일 주소를 복사했어요.'))
     expect(writeText).toHaveBeenCalledWith(CONTACT_EMAIL)
-    expect(toast).toHaveBeenCalledWith('이메일 주소를 복사했어요.')
   })
 
   it('복사에 실패하면 직접 복사 안내 토스트를 띄운다', async () => {
     const writeText = vi.fn().mockRejectedValue(new Error('denied'))
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     renderInquiry()
-    await userEvent.click(screen.getByRole('button', { name: '주소 복사' }))
-    expect(toast).toHaveBeenCalledWith('주소를 길게 눌러 복사해 주세요.')
+    fireEvent.click(screen.getByRole('button', { name: '주소 복사' }))
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('주소를 길게 눌러 복사해 주세요.'))
   })
 
   it('클립보드 API가 없으면 직접 복사 안내 토스트를 띄운다', async () => {
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
     renderInquiry()
-    await userEvent.click(screen.getByRole('button', { name: '주소 복사' }))
-    expect(toast).toHaveBeenCalledWith('주소를 길게 눌러 복사해 주세요.')
+    fireEvent.click(screen.getByRole('button', { name: '주소 복사' }))
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('주소를 길게 눌러 복사해 주세요.'))
   })
 })
 ```
 
-주의: `userEvent.click`은 기본 설정에서 자체 클립보드 스텁을 `navigator.clipboard`에 붙일 수 있다. 위 테스트는 `renderInquiry()` 이후가 아니라 **이전에** `defineProperty`를 하고, `userEvent.setup()`을 쓰지 않으므로 스텁이 덮어쓰지 않는다. 만약 실행 시 `writeText`가 호출되지 않았다고 나오면 각 테스트에서 `const user = userEvent.setup()`을 먼저 호출한 **다음에** `defineProperty`를 하고 `user.click(...)`을 쓴다.
+주의: `userEvent.click`(v14)은 내부에서 `navigator.clipboard`를 자체 스텁으로 바꿀 수 있어 여기서는 `fireEvent.click` + `waitFor`를 쓴다.
 
 - [ ] **Step 14: EmailInquiry 구현**
 
@@ -2760,7 +2759,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Routes, Route, Link } from 'react-router-dom'
+import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import HomeLayout from './HomeLayout'
 
@@ -2772,7 +2771,6 @@ function renderLayout(path = '/') {
           <Route path="/" element={<p>메인 본문</p>} />
           <Route path="/about" element={<p>소개 본문</p>} />
         </Route>
-        <Route path="/game" element={<Link to="/">홈으로</Link>} />
       </Routes>
     </MemoryRouter>
   )
