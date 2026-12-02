@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, it, expect } from 'vitest'
 import TeacherSection from './TeacherSection'
-import { TEACHERS } from '../homeContent'
+import { TEACHERS } from '../content/teachers'
 
 describe('TeacherSection', () => {
   it('선생님 카드 3개를 이름·역할·사진 자리와 함께 보여준다', () => {
