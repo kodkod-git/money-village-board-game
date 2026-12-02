@@ -18,9 +18,14 @@ describe('ContactPage', () => {
     renderContact()
     expect(screen.getByRole('heading', { level: 1, name: '가맹·도입 문의' })).toBeInTheDocument()
     for (const type of ADOPTION_TYPES) {
-      expect(screen.getByRole('heading', { level: 3, name: type.title })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 2, name: type.title })).toBeInTheDocument()
       expect(screen.getByText(type.details[0])).toBeInTheDocument()
     }
+  })
+
+  it('이메일 안내 섹션에 h2 제목을 둔다', () => {
+    renderContact()
+    expect(screen.getByRole('heading', { level: 2, name: '메일로 문의하기' })).toBeInTheDocument()
   })
 
   it('쿼리가 없으면 [도입 문의] 메일을 연다', () => {

@@ -27,6 +27,11 @@ describe('HomeFooter', () => {
     expect(screen.getByText('© 2026 머니빌리지')).toBeInTheDocument()
   })
 
+  it('상호·저작권이 비어 있으면 빈 줄을 그리지 않는다', () => {
+    const { container } = render(<HomeFooter footer={{ ...FOOTER, companyName: '', copyright: '' }} email={CONTACT_EMAIL} />)
+    expect([...container.querySelectorAll('p')].filter((p) => p.textContent === '')).toHaveLength(0)
+  })
+
   it('빈 항목은 숨긴다', () => {
     render(<HomeFooter footer={FOOTER} email={CONTACT_EMAIL} />)
     expect(screen.queryByText('대표자')).not.toBeInTheDocument()

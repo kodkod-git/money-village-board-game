@@ -58,13 +58,11 @@ export default function StageTable({ stages }) {
                 <span className={styles.cardSummary}>{stage.summary}</span>
                 <span className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`} aria-hidden="true" />
               </button>
-              {open && (
-                <ul id={panelId} className={styles.units}>
-                  {stage.units.map((unit) => (
-                    <li key={unit}>{unit}</li>
-                  ))}
-                </ul>
-              )}
+              <ul id={panelId} className={styles.units} hidden={!open}>
+                {stage.units.map((unit) => (
+                  <li key={unit}>{unit}</li>
+                ))}
+              </ul>
             </li>
           )
         })}

@@ -12,9 +12,9 @@ export default function ContactPage() {
   return (
     <>
       <HomeSection title={CONTACT_INTRO.title} subtitle={CONTACT_INTRO.subtitle} headingLevel={1}>
-        <AdoptionCards items={ADOPTION_TYPES} variant="detail" />
+        <AdoptionCards items={ADOPTION_TYPES} variant="detail" headingLevel={2} />
       </HomeSection>
-      <HomeSection>
+      <HomeSection title="메일로 문의하기">
         <EmailInquiry email={CONTACT_EMAIL} template={MAIL_TEMPLATE} type={type} notice={REPLY_NOTICE} />
       </HomeSection>
     </>

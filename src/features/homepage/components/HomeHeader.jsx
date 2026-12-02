@@ -6,6 +6,8 @@ export default function HomeHeader({ navItems, cta }) {
   const { pathname } = useLocation()
   // 메뉴를 연 경로를 기억한다. 경로가 바뀌면 값이 달라져 자동으로 닫힌 상태가 된다.
   const [openedAt, setOpenedAt] = useState(null)
+  // 경로가 바뀌면 기억한 값도 지운다. 남겨 두면 뒤로/앞으로 가기로 그 경로에 돌아왔을 때 메뉴가 다시 열린다.
+  if (openedAt !== null && openedAt !== pathname) setOpenedAt(null)
   const menuOpen = openedAt === pathname
 
   const closeMenu = () => setOpenedAt(null)

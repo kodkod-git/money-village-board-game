@@ -8,7 +8,12 @@ import { NAV_ITEMS, HEADER_CTA } from '../content/common'
 
 function GoAbout() {
   const navigate = useNavigate()
-  return <button type="button" onClick={() => navigate('/about')}>소개로 이동</button>
+  return (
+    <>
+      <button type="button" onClick={() => navigate('/about')}>소개로 이동</button>
+      <button type="button" onClick={() => navigate('/')}>메인으로 이동</button>
+    </>
+  )
 }
 
 function renderHeader(path = '/') {
@@ -84,6 +89,15 @@ describe('HomeHeader', () => {
     renderHeader()
     await userEvent.click(screen.getByRole('button', { name: '메뉴 열기' }))
     await userEvent.click(screen.getByRole('button', { name: '소개로 이동' }))
+    expect(screen.getByRole('button', { name: '메뉴 열기' })).toHaveAttribute('aria-expanded', 'false')
+    expect(document.body.style.overflow).toBe('')
+  })
+
+  it('메뉴를 연 경로로 기록 이동해 돌아와도 메뉴가 다시 열리지 않는다', async () => {
+    renderHeader()
+    await userEvent.click(screen.getByRole('button', { name: '메뉴 열기' }))
+    await userEvent.click(screen.getByRole('button', { name: '소개로 이동' }))
+    await userEvent.click(screen.getByRole('button', { name: '메인으로 이동' }))
     expect(screen.getByRole('button', { name: '메뉴 열기' })).toHaveAttribute('aria-expanded', 'false')
     expect(document.body.style.overflow).toBe('')
   })

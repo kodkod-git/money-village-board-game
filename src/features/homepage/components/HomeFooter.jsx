@@ -13,7 +13,7 @@ export default function HomeFooter({ footer, email }) {
   return (
     <footer className={styles.footer}>
       <div className={layout.container}>
-        <p className={styles.name}>{footer.companyName}</p>
+        {footer.companyName && <p className={styles.name}>{footer.companyName}</p>}
         {details.length > 0 && (
           <dl className={styles.details}>
             {details.map((detail) => (
@@ -25,7 +25,7 @@ export default function HomeFooter({ footer, email }) {
           </dl>
         )}
         {footer.patent && <p className={styles.patent}>{footer.patent}</p>}
-        <p className={styles.copyright}>{footer.copyright}</p>
+        {footer.copyright && <p className={styles.copyright}>{footer.copyright}</p>}
       </div>
     </footer>
   )

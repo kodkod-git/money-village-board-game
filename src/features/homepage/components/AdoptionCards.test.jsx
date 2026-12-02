@@ -23,6 +23,11 @@ describe('AdoptionCards', () => {
     }
   })
 
+  it('headingLevel로 카드 제목 수준을 바꾼다', () => {
+    render(<AdoptionCards items={ADOPTION_TYPES} headingLevel={2} />)
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(3)
+  })
+
   it('가격을 표기하지 않는다 (CON-01)', () => {
     const { container } = render(<AdoptionCards items={ADOPTION_TYPES} variant="detail" />)
     expect(container.textContent).not.toMatch(PRICE)

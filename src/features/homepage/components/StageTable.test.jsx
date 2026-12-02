@@ -18,12 +18,15 @@ describe('StageTable', () => {
     render(<StageTable stages={STAGES} />)
     const toggles = screen.getAllByRole('button')
     expect(toggles).toHaveLength(4)
-    toggles.forEach((t) => expect(t).toHaveAttribute('aria-expanded', 'false'))
+    toggles.forEach((t) => {
+      expect(t).toHaveAttribute('aria-expanded', 'false')
+      expect(document.getElementById(t.getAttribute('aria-controls'))).not.toBeVisible()
+    })
 
     await userEvent.click(toggles[0])
     expect(toggles[0]).toHaveAttribute('aria-expanded', 'true')
     const panel = document.getElementById(toggles[0].getAttribute('aria-controls'))
-    expect(panel).not.toBeNull()
+    expect(panel).toBeVisible()
     expect(within(panel).getAllByRole('listitem')).toHaveLength(STAGES[0].units.length)
 
     await userEvent.click(toggles[1])

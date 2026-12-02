@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import App from './App'
 import { HERO } from './features/homepage/content/main'
 
@@ -9,6 +9,15 @@ function renderAt(path) {
 }
 
 describe('App routing', () => {
+  // jsdom은 scrollTo를 구현하지 않는다. HomeLayout이 페이지 이동마다 호출하므로 막아 둔다.
+  let scrollTo
+  beforeEach(() => {
+    scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    scrollTo.mockRestore()
+  })
+
   it('/ 에서 홈페이지 메인을 렌더링한다', async () => {
     renderAt('/')
     expect(await screen.findByRole('heading', { level: 1, name: HERO.title })).toBeInTheDocument()
