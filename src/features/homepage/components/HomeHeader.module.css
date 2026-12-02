@@ -1,5 +1,5 @@
 /* 주의: .header에 backdrop-filter/transform을 걸면 모바일 메뉴(position: fixed)의
-   기준이 헤더 박스로 바뀌어 메뉴가 64px 안에 갇힌다. 불투명 배경만 쓴다. */
+   기준이 헤더 박스로 바뀌어 메뉴가 헤더 높이 안에 갇힌다. 불투명 배경만 쓴다. */
 .header {
   position: sticky;
   top: 0;
@@ -57,25 +57,19 @@
   white-space: nowrap;
 }
 
-.navLink:hover {
+.navLink:hover,
+.navLinkActive {
   color: var(--home-blue);
 }
 
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
+.navLinkActive {
+  font-weight: 700;
 }
 
-.adminLink {
-  font-size: 14px;
-  color: var(--home-ink-2);
-  text-decoration: none;
-}
-
-.startBtn {
+.ctaBtn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   height: 40px;
   padding: 0 18px;
   border-radius: 8px;
@@ -107,7 +101,7 @@
   background: var(--home-ink);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .menuToggle {
     display: flex;
   }
@@ -144,18 +138,7 @@
     border-bottom: 1px solid var(--home-line);
   }
 
-  .actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .adminLink {
-    padding: 12px 0;
-    text-align: center;
-  }
-
-  .startBtn {
-    justify-content: center;
+  .ctaBtn {
     height: 48px;
     font-size: 16px;
   }
