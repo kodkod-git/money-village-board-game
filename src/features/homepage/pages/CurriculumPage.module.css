@@ -1,0 +1,39 @@
+.overview {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  list-style: none;
+}
+
+.overviewItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--home-soft);
+}
+
+.overviewLabel {
+  font-size: 13px;
+  color: var(--home-ink-2);
+}
+
+.overviewValue {
+  font-size: 17px;
+}
+
+.stages {
+  margin-top: clamp(32px, 5vw, 56px);
+}
+
+.cta {
+  justify-content: center;
+  margin-top: 40px;
+}
+
+@media (max-width: 1023px) {
+  .overview {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
