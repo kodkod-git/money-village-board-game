@@ -1,0 +1,29 @@
+.groups {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.group {
+  padding: 24px;
+  border: 1px solid var(--home-line);
+  border-radius: 12px;
+}
+
+.title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.items {
+  margin-top: 12px;
+  padding-left: 18px;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+@media (max-width: 767px) {
+  .groups {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,40 @@
+.card {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 28px;
+  border-radius: 12px;
+  background: var(--home-soft);
+}
+
+.logo {
+  flex-shrink: 0;
+  width: 120px;
+  height: 120px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.logo img {
+  object-fit: contain;
+}
+
+.name {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.description {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+
+@media (max-width: 767px) {
+  .card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

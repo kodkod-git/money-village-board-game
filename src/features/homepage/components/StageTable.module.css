@@ -1,0 +1,102 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.table th,
+.table td {
+  padding: 16px;
+  border-bottom: 1px solid var(--home-line);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.table thead th {
+  background: var(--home-soft);
+  font-size: 14px;
+  color: var(--home-ink-2);
+}
+
+.table tbody th {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cards {
+  display: none;
+  list-style: none;
+}
+
+.card {
+  border: 1px solid var(--home-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.card + .card {
+  margin-top: 12px;
+}
+
+.cardHead {
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  padding: 18px 48px 18px 18px;
+  background: #ffffff;
+  text-align: left;
+  color: var(--home-ink);
+}
+
+.cardStep {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--home-blue);
+  align-self: center;
+}
+
+.cardName {
+  font-size: 18px;
+}
+
+.cardSummary {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  color: var(--home-ink-2);
+}
+
+.chevron {
+  position: absolute;
+  top: 24px;
+  right: 20px;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid var(--home-ink-2);
+  border-bottom: 2px solid var(--home-ink-2);
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+
+.chevronOpen {
+  transform: rotate(-135deg);
+}
+
+.units {
+  padding: 0 18px 18px 36px;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+@media (max-width: 1023px) {
+  .table {
+    display: none;
+  }
+
+  .cards {
+    display: block;
+  }
+}

@@ -1,0 +1,31 @@
+.box {
+  padding: clamp(28px, 5vw, 48px);
+  border-radius: 16px;
+  background: var(--home-soft);
+  text-align: center;
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--home-ink-2);
+}
+
+.email {
+  margin-top: 8px;
+  font-size: clamp(20px, 3.4vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  word-break: break-all;
+  user-select: all;
+}
+
+.box > div {
+  justify-content: center;
+}
+
+.notice {
+  margin-top: 20px;
+  font-size: 14px;
+  color: var(--home-ink-2);
+}

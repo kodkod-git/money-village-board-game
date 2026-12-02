@@ -1,0 +1,38 @@
+.list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  list-style: none;
+}
+
+.card {
+  padding: 28px 24px;
+  border-radius: 12px;
+  background: var(--home-soft);
+}
+
+.title {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.summary {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--home-ink-2);
+  word-break: keep-all;
+}
+
+.details {
+  margin-top: 16px;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+@media (max-width: 1023px) {
+  .list {
+    grid-template-columns: 1fr;
+  }
+}
