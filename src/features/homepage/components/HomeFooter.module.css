@@ -1,7 +1,6 @@
 .footer {
   padding: clamp(40px, 6vw, 64px) 0;
   background: #e5e5e5;
-  scroll-margin-top: var(--home-header-h);
   color: var(--home-ink);
 }
 
@@ -10,10 +9,14 @@
   font-weight: 700;
 }
 
-.inquiry {
-  margin-top: 8px;
-  font-size: 14px;
+.patent {
+  margin-top: 12px;
+  font-size: 13px;
   color: var(--home-ink-2);
+}
+
+.detail a {
+  color: inherit;
 }
 
 .details {

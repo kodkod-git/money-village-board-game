@@ -1,28 +1,31 @@
 import layout from '../homeLayout.module.css'
 import styles from './HomeFooter.module.css'
 
-export default function HomeFooter({ contact }) {
+export default function HomeFooter({ footer, email }) {
   const details = [
-    { label: '전화', value: contact.phone },
-    { label: '주소', value: contact.address },
+    { label: '대표자', value: footer.ceo },
+    { label: '사업자등록번호', value: footer.businessNumber },
+    { label: '주소', value: footer.address },
+    { label: '전화', value: footer.phone },
+    { label: '이메일', value: email, href: `mailto:${email}` },
   ].filter((detail) => detail.value)
 
   return (
-    <footer id="contact" className={styles.footer}>
+    <footer className={styles.footer}>
       <div className={layout.container}>
-        <p className={styles.name}>{contact.academyName}</p>
-        {contact.inquiry && <p className={styles.inquiry}>{contact.inquiry}</p>}
+        <p className={styles.name}>{footer.companyName}</p>
         {details.length > 0 && (
           <dl className={styles.details}>
             {details.map((detail) => (
               <div key={detail.label} className={styles.detail}>
                 <dt>{detail.label}</dt>
-                <dd>{detail.value}</dd>
+                <dd>{detail.href ? <a href={detail.href}>{detail.value}</a> : detail.value}</dd>
               </div>
             ))}
           </dl>
         )}
-        <p className={styles.copyright}>{contact.copyright}</p>
+        {footer.patent && <p className={styles.patent}>{footer.patent}</p>}
+        <p className={styles.copyright}>{footer.copyright}</p>
       </div>
     </footer>
   )

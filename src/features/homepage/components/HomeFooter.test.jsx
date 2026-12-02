@@ -1,26 +1,39 @@
 import { render, screen } from '@testing-library/react'
 import { describe, it, expect } from 'vitest'
 import HomeFooter from './HomeFooter'
-import { CONTACT } from '../homeContent'
+import { FOOTER, CONTACT_EMAIL } from '../content/common'
+
+const FULL = {
+  companyName: '머니빌리지',
+  ceo: '홍길동',
+  businessNumber: '000-00-00000',
+  address: '서울시 어딘가',
+  phone: '02-000-0000',
+  patent: '특허 제10-****123호',
+  copyright: '© 2026 머니빌리지',
+}
 
 describe('HomeFooter', () => {
-  it('id가 contact인 footer에 학원명·문의 안내·저작권을 보여준다', () => {
-    const { container } = render(<HomeFooter contact={CONTACT} />)
-    expect(container.querySelector('footer#contact')).not.toBeNull()
-    expect(screen.getByText(CONTACT.academyName)).toBeInTheDocument()
-    expect(screen.getByText(CONTACT.inquiry)).toBeInTheDocument()
-    expect(screen.getByText(CONTACT.copyright)).toBeInTheDocument()
+  it('사업자 정보·이메일·특허 표기·저작권을 보여준다', () => {
+    render(<HomeFooter footer={FULL} email={CONTACT_EMAIL} />)
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument()
+    expect(screen.getByText('머니빌리지')).toBeInTheDocument()
+    for (const label of ['대표자', '사업자등록번호', '주소', '전화', '이메일']) {
+      expect(screen.getByText(label)).toBeInTheDocument()
+    }
+    expect(screen.getByText('000-00-00000')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: CONTACT_EMAIL })).toHaveAttribute('href', `mailto:${CONTACT_EMAIL}`)
+    expect(screen.getByText('특허 제10-****123호')).toBeInTheDocument()
+    expect(screen.getByText('© 2026 머니빌리지')).toBeInTheDocument()
   })
 
-  it('비어 있는 연락처 항목은 숨긴다', () => {
-    render(<HomeFooter contact={{ ...CONTACT, phone: '02-000-0000', address: '' }} />)
-    expect(screen.getByText('전화')).toBeInTheDocument()
-    expect(screen.getByText('02-000-0000')).toBeInTheDocument()
+  it('빈 항목은 숨긴다', () => {
+    render(<HomeFooter footer={FOOTER} email={CONTACT_EMAIL} />)
+    expect(screen.queryByText('대표자')).not.toBeInTheDocument()
+    expect(screen.queryByText('사업자등록번호')).not.toBeInTheDocument()
     expect(screen.queryByText('주소')).not.toBeInTheDocument()
-  })
-
-  it('연락처가 모두 비어 있으면 연락처 목록을 그리지 않는다', () => {
-    const { container } = render(<HomeFooter contact={{ ...CONTACT, phone: '', address: '' }} />)
-    expect(container.querySelector('dl')).toBeNull()
+    expect(screen.queryByText('전화')).not.toBeInTheDocument()
+    expect(screen.queryByText(/특허/)).not.toBeInTheDocument()
+    expect(screen.getByText('이메일')).toBeInTheDocument()
   })
 })
