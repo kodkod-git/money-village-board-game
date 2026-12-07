@@ -30,11 +30,11 @@ afterEach(() => {
 })
 
 describe('HomeHeader', () => {
-  it('메뉴 3개를 각 페이지로 연결한다', () => {
+  it('메뉴 4개를 각 페이지로 연결한다', () => {
     renderHeader()
     const nav = screen.getByRole('navigation', { name: '주요 메뉴' })
     const links = within(nav).getAllByRole('link')
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/about', '/curriculum', '/contact'])
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/about', '/curriculum', '/contact', '/game'])
   })
 
   it('로고는 /, 도입 문의 버튼은 /contact로 연결한다', () => {

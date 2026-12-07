@@ -6,6 +6,7 @@ export const NAV_ITEMS = [
   { label: '머니빌리지 소개', to: '/about' },
   { label: '커리큘럼', to: '/curriculum' },
   { label: '가맹·도입 문의', to: '/contact' },
+  { label: '보드게임', to: '/game' },
 ]
 
 export const HEADER_CTA = { label: '도입 문의', to: '/contact' }
