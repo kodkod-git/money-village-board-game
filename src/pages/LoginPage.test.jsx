@@ -27,6 +27,9 @@ describe('safeNextPath', () => {
     ['https://evil.com', '/'],
     ['//evil.com', '/'],
     ['/\\evil.com', '/'],
+    ['/\t/evil.com', '/'],
+    ['/\n/evil.com', '/'],
+    ['/a\\b', '/'],
   ])('%s → %s', (input, expected) => {
     expect(safeNextPath(input)).toBe(expected)
   })

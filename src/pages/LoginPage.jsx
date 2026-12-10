@@ -9,6 +9,9 @@ import loginStyles from './LoginPage.module.css'
 // 같은 사이트 경로만 돌아갈 곳으로 받는다 (외부 주소로 보내는 피싱 방지).
 export function safeNextPath(next) {
   if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/'
+  // 제어문자(탭·줄바꿈 등)나 역슬래시가 있으면 브라우저가 //로 해석할 수 있어 거부한다.
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\\]/.test(next)) return '/'
   return next
 }
 
