@@ -93,7 +93,8 @@ function broadcastClassRooms(classId) {
 }
 
 app.post('/api/rooms', async (req, res) => {
-  const classId = req.body?.classId ?? null
+  const rawClassId = req.body?.classId ?? null
+  const classId = rawClassId === 'unassigned' ? null : rawClassId
   if (!canUseClass(req, classId)) return res.status(403).json(FORBIDDEN_BODY)
   try {
     const { kind, boardCount } = await getClassInfo(classId)
@@ -382,6 +383,7 @@ app.use('/api/admin/users', createUserAdminRouter({ users, sessions, accountLimi
 // 교사 화면의 수업 QR 주소. 당일 한국 시간 자정까지 유효한 입장권 토큰을 붙인다.
 app.get('/api/admin/classes/:classId/join-link', requireAdmin, async (req, res) => {
   const { classId } = req.params
+  if (classId === 'unassigned') return res.status(400).json({ error: '미배정 방에는 수업 QR이 없습니다' })
   try {
     if (!(await hasClassAccess(req.admin, classId))) return res.status(403).json({ error: 'Forbidden' })
     const { token, expiresAt } = signClassPass({ classId, secret: classPassSecret })
