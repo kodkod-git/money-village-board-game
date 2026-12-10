@@ -145,3 +145,22 @@ CREATE INDEX user_sessions_user_id_idx ON boardgame.user_sessions (user_id);
 - 사이트 전체 잠금, 학생 QR 세션, 소켓 인증, 공유 링크 처리, `/api/rooms/:code` 등 0단계 후속 과제 (1-B)
 - 마스터의 비밀번호 초기화 (결정에서 제외)
 - `is_super` 열 삭제 (다음 마이그레이션)
+
+## 11. 구현 중 조정
+
+- `user_sessions.last_seen_at`은 쓰는 곳이 없어 만들지 않았다.
+- `PUT /api/auth/me/password`에서 현재 비밀번호가 틀리면 400 `WRONG_PASSWORD`. 401은 "로그인이 풀렸다"는 뜻으로만 쓴다.
+- 요청 제한 키: `'ip+login'`(본문 `login`), `'user'`(`req.user.id`).
+- 세션 만료: `adminFetch`가 401을 받으면 `mv:auth-expired` 이벤트 → `AuthProvider`가 로그아웃 상태로 → `/admin`이 `/login?next=/admin`으로 이동.
+- 마스터는 자기 역할을 바꿀 수 없다(PATCH → 400 "자기 역할은 바꿀 수 없습니다"). 따라서 PATCH의 마지막 마스터 보호는 안전장치일 뿐이며, 회원 관리 화면은 본인 행의 역할 선택을 비활성화한다.
+- 마이그레이션은 `users`·`user_sessions`에 RLS를 켜고 `user_sessions`에 `service_role` 권한을 부여한다.
+- API 오류는 JSON 오류 처리기가 `{ error }` 형태로 응답한다.
+- 로그인 `next` 경로는 제어문자(U+0000–U+001F)나 역슬래시가 하나라도 있으면 `/`로 되돌린다.
+
+## 12. 배포 체크리스트
+
+1. Supabase SQL 편집기에서 `supabase/migrations/2026-12-10-users-and-sessions.sql`을 실행하고, 파일 끝 주석의 검증 SQL로 역할 수를 확인한다.
+2. 그다음 서버를 배포한다 (순서가 바뀌면 로그인이 실패한다).
+3. 기존 관리자는 한 번 다시 로그인한다. 아이디·비밀번호는 그대로다.
+4. `/login`에서 로그인 → `/admin` 이동, 홈페이지 헤더의 이름 메뉴, 설정의 이메일 저장, 회원 관리(목록·역할 변경·비활성화)를 확인한다.
+5. Railway의 `ADMIN_JWT_SECRET`은 더 쓰지 않는다. 지워도 되고 남겨 둬도 된다.
