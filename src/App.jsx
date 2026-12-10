@@ -19,6 +19,7 @@ const IndividualPage = lazy(() => import('./pages/IndividualPage'))
 const RankingPage = lazy(() => import('./pages/RankingPage'))
 const OfficialRankingPage = lazy(() => import('./pages/OfficialRankingPage'))
 const EconomicReport = lazy(() => import('./pages/EconomicReport'))
+const LoginPage = lazy(() => import('./pages/LoginPage'))
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 const QuizIntro = lazy(() => import('./pages/QuizIntro'))
 const QuizPlay = lazy(() => import('./pages/QuizPlay'))
@@ -51,6 +52,7 @@ export default function App() {
           <Route path="/result/:sessionId" element={<RankingPage />} />
           <Route path="/result/:sessionId/report" element={<EconomicReport />} />
           <Route path="/result/:sessionId/guide" element={<ParentGuide />} />
+          <Route path="/login" element={<LoginPage />} />
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/quiz" element={<QuizIntro />} />
           <Route path="/quiz/play" element={<QuizPlay />} />

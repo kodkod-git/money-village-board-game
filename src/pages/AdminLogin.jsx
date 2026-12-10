@@ -2,7 +2,7 @@ import { useState } from 'react'
 import BackButton from '../components/BackButton'
 import useBodyClass from '../hooks/useBodyClass'
 import styles from './NameInput.module.css'
-import loginStyles from './AdminLogin.module.css'
+import loginStyles from './LoginPage.module.css'
 
 // 팀코드 입력·이름 입력 화면과 같은 폰 프레임(onboarding-mode)과 CSS를 쓴다.
 // 에러·안내 문구만 이 화면 전용 스타일이다.

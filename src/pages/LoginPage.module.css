@@ -13,3 +13,12 @@
   text-align: center;
   color: #8a8a8a;
 }
+
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 12px;
+  font-size: clamp(12px, calc(13px * min(var(--sx), var(--sy))), 13px);
+  color: #555;
+}
