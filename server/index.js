@@ -6,7 +6,6 @@ import helmet from 'helmet'
 import cors from 'cors'
 import { fileURLToPath } from 'url'
 import path from 'path'
-import qrcode from 'qrcode'
 import { createRoom, getRoom, addPlayer, addManualPlayer, removePlayer, markDisconnected, updatePlayerState, updateRoomPricesByCode, updateRoomTitle, kickPlayer, listAllRooms, updatePlayerStateByUuid, computeLiveRoomStatus, deleteRoomByCode, deleteRoomsByClassId, sortRoomsByCreationOrder, listPublicRoomsByClassId, teamNumbersForClass, getRoomBySocketId, removePlayerByUuid, defaultGameState } from './rooms.js'
 import { saveGameResult, getGameResult, getRankings, getAllCompletedTeams, updateGameResult, updateSessionTitle, deleteCompletedTeam, deleteCompletedTeamsByClassId, getSessionIdByTeamCode, getSessionCreatedAtsByClassId, getOfficialResultRows } from './db.js'
 import { saveQuizResult, getQuizResult } from './quiz.js'
@@ -21,6 +20,10 @@ import { createSessionStore } from './auth/sessions.js'
 import { createAuthMiddleware, requireRole, requireSameOrigin, isStaff } from './auth/middleware.js'
 import { createAuthRouter } from './auth/routes.js'
 import { createUserAdminRouter } from './auth/userAdminRoutes.js'
+import { resolveClassPassSecret, signClassPass } from './auth/classPass.js'
+import { createAccessGate, createClassPassLoader, canUseClass, canWatchClass } from './auth/accessPolicy.js'
+import { createClassPassRouter, buildJoinUrl } from './auth/classPassRoutes.js'
+import { createSocketAuth } from './auth/socketAuth.js'
 import { parseAllowedOrigins, isOriginAllowed, maskRows, createLimiter, LOGIN_TOO_MANY } from './security.js'
 import { createClass, listClassesForAdmin, hasClassAccess, updateClassName, deleteClass, getClassInfo, listOfficialContests, UNASSIGNED_CLASS } from './classes.js'
 import { resolveOfficialPlayer, getOfficialPlayer, normalizeRealName } from './officialPlayers.js'
@@ -50,6 +53,10 @@ const { loadSession } = createAuthMiddleware({ sessions })
 // 기존 관리자 라우트(수업·방·EFTI·클랜·설문)는 이 이름을 그대로 쓴다: 교사 이상 + req.admin 호환.
 const requireAdmin = requireRole('teacher')
 const secureCookies = process.env.NODE_ENV === 'production'
+// 운영에서 CLASS_PASS_SECRET이 없거나 짧으면 여기서 예외가 나 서버가 시작하지 않는다.
+const classPassSecret = resolveClassPassSecret()
+const FORBIDDEN_BODY = { error: '권한이 없습니다', code: 'FORBIDDEN' }
+io.use(createSocketAuth({ sessions, secret: classPassSecret }))
 
 // Railway 프록시 뒤에서 req.ip가 실제 접속 IP가 되도록 한다 (로그인 시도 제한에 필요).
 app.set('trust proxy', 1)
@@ -70,6 +77,9 @@ app.use((req, res, next) => cors({
 app.use(express.json())
 app.use('/api', loadSession)
 app.use('/api', requireSameOrigin(allowedOrigins))
+app.use('/api', createClassPassLoader({ secret: classPassSecret }))
+app.use('/api', createAccessGate())
+app.use('/api/class-pass', createClassPassRouter({ secret: classPassSecret, secureCookies }))
 
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static(path.join(__dirname, '../dist')))
@@ -84,6 +94,7 @@ function broadcastClassRooms(classId) {
 
 app.post('/api/rooms', async (req, res) => {
   const classId = req.body?.classId ?? null
+  if (!canUseClass(req, classId)) return res.status(403).json(FORBIDDEN_BODY)
   try {
     const { kind, boardCount } = await getClassInfo(classId)
     const room = createRoom({ classId, isOfficial: kind === 'official', boardCount })
@@ -97,6 +108,7 @@ app.post('/api/rooms', async (req, res) => {
 
 // 입장 화면(NameInput)이 대회인지 판별할 때 쓴다.
 app.get('/api/classes/:classId/kind', async (req, res) => {
+  if (!canUseClass(req, req.params.classId)) return res.status(403).json(FORBIDDEN_BODY)
   try {
     res.json(await getClassInfo(req.params.classId))
   } catch (err) {
@@ -109,6 +121,7 @@ app.get('/api/classes/:classId/kind', async (req, res) => {
 app.get('/api/rooms/:code/kind', async (req, res) => {
   const room = getRoom(req.params.code.toUpperCase())
   if (!room) return res.status(404).json({ error: 'Room not found' })
+  if (!canUseClass(req, room.classId)) return res.status(403).json(FORBIDDEN_BODY)
   try {
     const info = await getClassInfo(room.classId)
     res.json({ ...info, classId: room.classId })
@@ -119,8 +132,11 @@ app.get('/api/rooms/:code/kind', async (req, res) => {
 })
 
 // 실명 입력 단계: 같은 대회에 같은 실명이 있는지 확인하고 공식 참가자를 찾거나 만든다.
-app.post('/api/contests/:classId/players/resolve', async (req, res) => {
+// 실명이 대회에 있는지 확인하는 데 악용되지 않게 성공 요청도 센다.
+const resolveLimiter = createLimiter({ key: 'ip', limit: 30, skipSuccessful: false })
+app.post('/api/contests/:classId/players/resolve', resolveLimiter, async (req, res) => {
   const { classId } = req.params
+  if (!canUseClass(req, classId)) return res.status(403).json(FORBIDDEN_BODY)
   const { realName, confirm } = req.body ?? {}
   const name = normalizeRealName(realName)
   if (!name) return res.status(400).json({ error: 'realName이 필요합니다' })
@@ -161,6 +177,7 @@ app.get('/api/official-rankings', async (req, res) => {
 app.get('/api/rooms', async (req, res) => {
   const { classId } = req.query
   if (!classId) return res.status(400).json({ error: 'classId 쿼리 파라미터가 필요합니다' })
+  if (!canUseClass(req, classId)) return res.status(403).json(FORBIDDEN_BODY)
   // 팀장이 없는 방(관리자가 만든 방 등)을 로비에서 관리자 화면과 같은 "팀 N"으로 부르기 위해
   // 등록된 팀까지 포함한 생성 순서 번호를 붙인다. DB 조회가 실패해도 로비는 계속 보여준다.
   // DB가 느리면(재시도 등) 로비 목록까지 늦어지지 않도록 2초까지만 기다린다.
@@ -183,19 +200,25 @@ app.get('/api/rooms/:code', async (req, res) => {
     const sessionId = await getSessionIdByTeamCode(code).catch(() => null)
     return res.status(404).json({ error: 'Room not found', sessionId })
   }
+  if (!canUseClass(req, room.classId)) return res.status(403).json(FORBIDDEN_BODY)
   res.json({ code: room.code, playerCount: room.players.length, players: room.players, prices: room.prices, boardCount: room.boardCount ?? 6 })
 })
 
-app.get('/api/rooms/:code/qr', async (req, res) => {
+// 팀 QR 주소. 수업이 있는 방이면 그 수업의 당일 입장권 토큰을 붙인다.
+app.get('/api/rooms/:code/join-link', (req, res) => {
   const code = req.params.code.toUpperCase()
-  const url = `${req.protocol}://${req.get('host')}/join?code=${code}`
-  const png = await qrcode.toBuffer(url)
-  res.set('Content-Type', 'image/png').send(png)
+  const room = getRoom(code)
+  if (!room) return res.status(404).json({ error: 'Room not found' })
+  if (!canUseClass(req, room.classId)) return res.status(403).json(FORBIDDEN_BODY)
+  if (room.classId == null) return res.json({ url: buildJoinUrl(req, { code }), expiresAt: null })
+  const { token, expiresAt } = signClassPass({ classId: room.classId, secret: classPassSecret })
+  res.json({ url: buildJoinUrl(req, { code, t: token }), expiresAt: expiresAt.toISOString() })
 })
 
 app.post('/api/rooms/:code/submit', async (req, res) => {
   const room = getRoom(req.params.code.toUpperCase())
   if (!room) return res.status(404).json({ error: 'Room not found' })
+  if (!canUseClass(req, room.classId)) return res.status(403).json(FORBIDDEN_BODY)
 
   if (!room.players.every(p => p.gameState?.isCompleted)) {
     return res.status(400).json({ error: 'Not all players have completed' })
@@ -355,6 +378,19 @@ app.use('/api/auth', createAuthRouter({
   passwordLimiter: createLimiter({ key: 'user' }),
 }))
 app.use('/api/admin/users', createUserAdminRouter({ users, sessions, accountLimiter: createLimiter({ key: 'ip' }) }))
+
+// 교사 화면의 수업 QR 주소. 당일 한국 시간 자정까지 유효한 입장권 토큰을 붙인다.
+app.get('/api/admin/classes/:classId/join-link', requireAdmin, async (req, res) => {
+  const { classId } = req.params
+  try {
+    if (!(await hasClassAccess(req.admin, classId))) return res.status(403).json({ error: 'Forbidden' })
+    const { token, expiresAt } = signClassPass({ classId, secret: classPassSecret })
+    res.json({ url: buildJoinUrl(req, { classId, t: token }), expiresAt: expiresAt.toISOString() })
+  } catch (err) {
+    console.error('class join link error:', err)
+    res.status(500).json({ error: 'Failed to create join link' })
+  }
+})
 
 app.get('/api/admin/classes', requireAdmin, async (req, res) => {
   try {
@@ -862,6 +898,7 @@ io.on('connection', (socket) => {
       // 대회 방의 새 참가자는 공식 참가자 id가 이 대회 소속이어야 한다.
       // 같은 playerUuid의 재접속은 이미 검증된 자리라 건너뛴다.
       const target = getRoom(upper)
+      if (target && !canUseClass(socket.data, target.classId)) throw new Error('FORBIDDEN')
       const isRejoin = target?.players.some(p => p.playerUuid && p.playerUuid === playerUuid)
       if (target?.isOfficial && !isRejoin && officialPlayerId) {
         const official = await getOfficialPlayer(officialPlayerId)
@@ -883,8 +920,11 @@ io.on('connection', (socket) => {
     }
   })
 
-  socket.on('character-preview', ({ code, character }) => {
-    socket.to(code.toUpperCase()).emit('character-locked', { character, socketId: socket.id })
+  // 클라이언트가 보낸 코드로 방송하므로, 이 소켓이 실제로 들어가 있는 방일 때만 보낸다.
+  socket.on('character-preview', ({ code, character } = {}) => {
+    const upper = typeof code === 'string' ? code.toUpperCase() : ''
+    if (!upper || !socket.rooms.has(upper)) return
+    socket.to(upper).emit('character-locked', { character, socketId: socket.id })
   })
 
   socket.on('update-player-state', ({ code, gameState }) => {
@@ -914,8 +954,8 @@ io.on('connection', (socket) => {
     broadcastClassRooms(room.classId)
   })
 
-  socket.on('watch-class-rooms', ({ classId }) => {
-    if (classId) socket.join(`class:${classId}`)
+  socket.on('watch-class-rooms', ({ classId } = {}) => {
+    if (classId && canWatchClass(socket.data, classId)) socket.join(`class:${classId}`)
   })
 
   socket.on('unwatch-class-rooms', ({ classId }) => {
