@@ -8,6 +8,7 @@ import { getPlayerUuid } from '../utils/playerUuid'
 import useBodyClass from '../hooks/useBodyClass'
 import quizStyles from './QuizPlay.module.css'
 import styles from './EconomicReport.module.css'
+import { fetchWithAdminIfAvailable } from '../utils/adminAuth'
 
 export const REPORT_ORGANIZATION = '한동대학교'
 export const REPORT_PROGRAM = '머니빌리지 보드게임'
@@ -26,7 +27,7 @@ function isValidAge(value) {
 }
 
 function fetchJson(url) {
-  return fetch(url).then(r => { if (!r.ok) throw new Error(); return r.json() })
+  return fetchWithAdminIfAvailable(url).then(r => { if (!r.ok) throw new Error(); return r.json() })
 }
 
 export default function EconomicReport() {

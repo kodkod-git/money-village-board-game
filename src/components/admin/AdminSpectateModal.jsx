@@ -251,7 +251,8 @@ export default function AdminSpectateModal({ rooms, initialIndex, onPlayerUpdate
               hideRealEstate={hideRealEstate}
               onEdit={() => setEditingPlayerUuid(player.playerUuid)}
               onKick={room.registered ? undefined : () => setKickTarget(player.playerUuid)}
-              onReport={() => window.open(reportPath(player.playerUuid), '_blank', 'noopener')}
+              // 새 탭이 관리자 로그인(sessionStorage)을 이어받아 실명 보고서를 보도록 opener를 유지한다 (같은 사이트 페이지라 opener 위험 없음).
+              onReport={() => window.open(reportPath(player.playerUuid), '_blank')}
               reportDisabled={!canShare}
             />
           ) : (

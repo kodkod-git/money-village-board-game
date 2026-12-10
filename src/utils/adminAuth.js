@@ -30,3 +30,8 @@ export function adminFetch(url, options = {}) {
     },
   })
 }
+
+// 관리자 토큰이 있으면 실명 응답을 받도록 붙이고, 없으면(학생 기기) 일반 fetch로 마스킹 응답을 받는다.
+export function fetchWithAdminIfAvailable(url, options = {}) {
+  return getAdminToken() ? adminFetch(url, options) : fetch(url, options)
+}

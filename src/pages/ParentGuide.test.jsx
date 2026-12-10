@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import ParentGuide from './ParentGuide'
+import { setAdminSession, clearAdminSession } from '../utils/adminAuth'
 
 // 예시 안내문(Blue) 숫자: 현금 10만 + 주식 2종목 15만 + 부동산 25만, 성공열쇠 5개(직업 없음).
 const RESULT = {
@@ -33,11 +34,23 @@ beforeEach(() => {
 })
 
 describe('ParentGuide', () => {
+  it('관리자 로그인 상태면 결과 요청에 Authorization 헤더를 붙인다', async () => {
+    setAdminSession('tok-1', { id: 1 })
+    try {
+      renderGuide()
+      await screen.findByText('김민준')
+      const call = global.fetch.mock.calls.find(([u]) => u === '/api/results/session-1')
+      expect(call[1].headers.Authorization).toBe('Bearer tok-1')
+    } finally {
+      clearAdminSession()
+    }
+  })
+
   it('?player로 고른 학생의 이름과 수업일을 채운다', async () => {
     renderGuide()
     expect(await screen.findByText('김민준')).toBeInTheDocument()
     expect(screen.getByText('2026년 10월 21일')).toBeInTheDocument()
-    expect(fetch).toHaveBeenCalledWith('/api/results/session-1')
+    expect(fetch).toHaveBeenCalledWith('/api/results/session-1', {})
   })
 
   it('게임 결과를 예시와 같은 형식으로 정산해 보여준다', async () => {

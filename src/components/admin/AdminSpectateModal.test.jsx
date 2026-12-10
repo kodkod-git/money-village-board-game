@@ -534,7 +534,7 @@ describe('유형 보고서', () => {
     const registeredRoom = { ...makeRoom('AB1234', '김민준'), status: 'completed', registered: true, sessionId: 'session-1' }
     render(<AdminSpectateModal rooms={[registeredRoom]} initialIndex={0} onPlayerUpdate={vi.fn()} onClose={vi.fn()} onRoomChanged={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: '보고서' }))
-    expect(open).toHaveBeenCalledWith('/result/session-1/report?player=AB1234-p1', '_blank', 'noopener')
+    expect(open).toHaveBeenCalledWith('/result/session-1/report?player=AB1234-p1', '_blank')
     open.mockRestore()
   })
 

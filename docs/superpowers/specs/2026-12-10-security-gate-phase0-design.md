@@ -69,6 +69,7 @@
   - 공백이 포함된 영문 이름도 같은 규칙을 문자열 전체에 적용.
 - 소속·자산·배지 등 다른 필드는 그대로 둔다.
 - 관리자 화면에서 원본을 보도록 `AdminRankingView.jsx`, `AdminClassDashboard.jsx`, `AdminAllResults.jsx`의 해당 `fetch`를 `adminFetch`로 바꾼다.
+- 관리자 화면에서 여는 보고서·보호자 안내서는 새 탭이 관리자 로그인(sessionStorage)을 이어받아 실명으로 보인다 (`rel="opener"`, `fetchWithAdminIfAvailable`). 주소를 복사해 다른 기기·브라우저에서 열면 마스킹된다.
 - 알려진 영향: 학생용 랭킹·결과·경제 보고서·보호자 가이드에서는 본인 이름도 마스킹되어 보인다. 본인 행은 지금처럼 `playerUuid`로 찾으므로 기능은 그대로 동작한다. (`playerUuid`는 랭킹 화면 링크에 노출되므로 "본인은 실명" 예외를 두지 않는다. 실명 표시는 1단계 로그인 보호 후 다시 검토.)
 
 ## 8. 테스트
