@@ -28,10 +28,11 @@ export async function saveQuizResult({
   return data.id
 }
 
+// 공유 링크로 누구나 여는 결과라 아이 이름·성별·나이는 내보내지 않는다.
 export async function getQuizResult(id) {
   const { data, error } = await supabaseSurvey
     .from('efti_test_responses')
-    .select('*')
+    .select('id, result_group, axis_today_tomorrow, axis_safety_adventure')
     .eq('id', id)
     .single()
 

@@ -84,4 +84,11 @@ describe('getQuizResult', () => {
 
     await expect(getQuizResult('missing')).rejects.toThrow('not found')
   })
+
+  it('결과 화면에 필요한 열만 조회한다 (아이 이름·성별·나이 제외)', async () => {
+    const builder = makeQueryBuilder({ data: { id: 'r1' }, error: null })
+    mockFrom.mockReturnValue(builder)
+    await getQuizResult('r1')
+    expect(builder.select).toHaveBeenCalledWith('id, result_group, axis_today_tomorrow, axis_safety_adventure')
+  })
 })

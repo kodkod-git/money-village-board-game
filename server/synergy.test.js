@@ -81,4 +81,11 @@ describe('getSynergyResult', () => {
 
     await expect(getSynergyResult('missing')).rejects.toThrow('not found')
   })
+
+  it('결과 화면에 필요한 열만 조회한다 (답변 제외)', async () => {
+    const builder = makeQueryBuilder({ data: { id: 'synergy-1' }, error: null })
+    mockFrom.mockReturnValue(builder)
+    await getSynergyResult('synergy-1')
+    expect(builder.select).toHaveBeenCalledWith('id, my_name, citizen_name, my_type, citizen_type')
+  })
 })

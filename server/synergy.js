@@ -22,10 +22,11 @@ export async function saveSynergyResult({ myName, citizenName, citizenType, myTy
   return data.id
 }
 
+// 결과 화면이 두 이름을 보여 주므로 이름은 남기고 답변은 내보내지 않는다.
 export async function getSynergyResult(id) {
   const { data, error } = await supabaseSurvey
     .from('efti_synergy_responses')
-    .select('*')
+    .select('id, my_name, citizen_name, my_type, citizen_type')
     .eq('id', id)
     .single()
 
