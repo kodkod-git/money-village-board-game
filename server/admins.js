@@ -3,7 +3,6 @@ import { supabase } from './supabase.js'
 
 const SALT_ROUNDS = 10
 const MASTER_USERNAME = 'admin'
-const MASTER_PASSWORD = '0000'
 
 export async function createAdmin(username, password) {
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS)
@@ -34,12 +33,23 @@ export async function verifyAdminPassword(username, password) {
   return { id: admin.id, username: admin.username, isSuper: admin.is_super }
 }
 
-export async function seedMasterAdmin() {
+// MASTER_ADMIN_PASSWORD가 있을 때만, admin 계정이 없으면 한 번 만든다. 비밀번호를 코드에 두지 않는다.
+export async function seedMasterAdmin({ password = process.env.MASTER_ADMIN_PASSWORD } = {}) {
+  if (!password) return
   const existing = await findAdminByUsername(MASTER_USERNAME)
   if (existing) return
-  const passwordHash = await bcrypt.hash(MASTER_PASSWORD, SALT_ROUNDS)
+  const passwordHash = await bcrypt.hash(password, SALT_ROUNDS)
   const { error } = await supabase
     .from('admins')
     .insert({ username: MASTER_USERNAME, password_hash: passwordHash, is_super: true })
+  if (error) throw error
+}
+
+export async function updateAdminPassword(adminId, newPassword) {
+  const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS)
+  const { error } = await supabase
+    .from('admins')
+    .update({ password_hash: passwordHash })
+    .eq('id', adminId)
   if (error) throw error
 }
