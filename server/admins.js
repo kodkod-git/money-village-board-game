@@ -3,6 +3,8 @@ import { supabase } from './supabase.js'
 
 const SALT_ROUNDS = 10
 const MASTER_USERNAME = 'admin'
+// 없는 아이디에도 bcrypt 비교를 해서, 응답 시간으로 계정 존재 여부를 알아내지 못하게 한다.
+const DUMMY_HASH = bcrypt.hashSync('dummy-password', SALT_ROUNDS)
 
 export async function createAdmin(username, password) {
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS)
@@ -27,7 +29,10 @@ export async function findAdminByUsername(username) {
 
 export async function verifyAdminPassword(username, password) {
   const admin = await findAdminByUsername(username)
-  if (!admin) return null
+  if (!admin) {
+    await bcrypt.compare(password, DUMMY_HASH)
+    return null
+  }
   const valid = await bcrypt.compare(password, admin.password_hash)
   if (!valid) return null
   return { id: admin.id, username: admin.username, isSuper: admin.is_super }

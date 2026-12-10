@@ -18,7 +18,7 @@
 | `parseAllowedOrigins(env)` | `ALLOWED_ORIGINS`를 배열로. 값이 없으면 로컬 개발 주소(`http://localhost:5173`, `http://localhost:3001`)만 |
 | `isOriginAllowed(origin, allowed)` | Origin 없음 → 허용, 목록에 있음 → 허용, 그 외 거부 |
 | `maskName(name)` | 이름 마스킹 규칙 (5장) |
-| `createLoginLimiter()` | `express-rate-limit` 인스턴스 생성 |
+| `createLimiter({ key, limit, message })` | `express-rate-limit` 인스턴스 생성. `key`: `'ip'` / `'ip+username'` / `'admin'` |
 | `optionalAdmin(req)` | `Authorization` 토큰이 유효하면 관리자 정보, 아니면 `null` (401을 내지 않음) |
 
 새 의존성: `express-rate-limit`, `helmet`, `cors`.
@@ -40,8 +40,12 @@
 ## 5. 로그인 시도 제한 (0-4)
 
 - `app.set('trust proxy', 1)` (Railway 프록시 뒤 실제 IP 사용).
-- `/api/admin/login`: 키는 `IP + 소문자 아이디`, 10분 창에 실패 5회 초과 시 429 `{ error: '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해주세요' }`. 성공한 요청은 횟수에서 제외(`skipSuccessfulRequests`).
-- `/api/admin/accounts`, `/api/admin/me/password`: IP 기준 같은 제한.
+- `/api/admin/login`: 제한 두 개를 순서대로 적용한다. 성공한 요청은 횟수에서 제외(`skipSuccessfulRequests`).
+  - 키 `IP + 소문자 아이디`: 10분 창에 실패 5회 초과 시 429 `{ error: '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해주세요' }`.
+  - 키 `IP`: 10분 창에 실패 30회 초과 시 같은 429 (아이디를 바꿔 가며 시도하는 비밀번호 스프레잉 방어).
+- `/api/admin/accounts`: IP 기준, 10분 창에 실패 5회.
+- `/api/admin/me/password`: 로그인한 관리자 계정(`adminId`) 기준, 10분 창에 실패 5회. 같은 IP를 쓰는 다른 관리자에게 영향이 없다.
+- 입력 값이 문자열이 아니면(`username`, `password`, `currentPassword`) 500이 아니라 400.
 - 저장소는 메모리(단일 서버 인스턴스 전제). 서버 재시작 시 초기화되는 것은 허용한다.
 
 ## 6. CORS·보안 헤더·검색 차단 (0-5)
@@ -83,7 +87,10 @@
 1. Railway 변수 설정: `ADMIN_JWT_SECRET`(32자 이상 무작위), `ALLOWED_ORIGINS`(운영 도메인 목록). 필요 시 `MASTER_ADMIN_PASSWORD`.
 2. 배포 후 `admin`으로 로그인해 "내 비밀번호 변경"으로 비밀번호를 바꾼다.
 3. 비밀키 변경으로 기존 관리자 토큰은 모두 무효가 되므로 관리자들은 다시 로그인한다.
+4. 배포 후 서로 다른 기기에서 로그인 제한이 따로 세지는지 확인한다 (`trust proxy` 홉 수 점검).
 
 ## 10. 범위 밖
 
 CSP, 소속 마스킹, 관리자 접속 기록 보관, 쿠키 기반 인증, 사이트 전체 로그인 보호 — 1·2단계에서 다룬다.
+
+비밀번호를 바꿔도 이미 발급된 토큰(최대 12시간)은 만료 전까지 유효하다 — 1단계 쿠키 세션 전환 때 처리한다.

@@ -73,6 +73,18 @@ describe('verifyAdminPassword', () => {
 
     expect(result).toBeNull()
   })
+
+  it('존재하지 않는 아이디여도 bcrypt 비교를 한다 (응답 시간 차이 방지)', async () => {
+    const bcrypt = await import('bcryptjs')
+    const spy = vi.spyOn(bcrypt.default, 'compare')
+    const mockSingle = vi.fn().mockResolvedValue({ data: null, error: { message: 'not found' } })
+    mockFrom.mockReturnValue({ select: vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ single: mockSingle }) }) })
+
+    await verifyAdminPassword('nobody', 'anything')
+
+    expect(spy).toHaveBeenCalledTimes(1)
+    spy.mockRestore()
+  })
 })
 
 describe('seedMasterAdmin', () => {

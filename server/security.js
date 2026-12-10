@@ -58,24 +58,31 @@ export function resolveJwtSecret(env) {
 }
 
 const LIMIT_WINDOW_MS = 10 * 60 * 1000
-const LIMIT_MAX_FAILURES = 5
-const TOO_MANY = { error: '시도가 너무 많습니다. 잠시 후 다시 시도해주세요' }
+const DEFAULT_LIMIT = 5
+const TOO_MANY = '시도가 너무 많습니다. 잠시 후 다시 시도해주세요'
+export const LOGIN_TOO_MANY = '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해주세요'
 
-// 10분에 실패 5회까지. 성공 응답(<400)은 세지 않는다. 메모리 저장(서버 1대 전제).
-// byUsername: true면 IP + 아이디 조합으로 센다(로그인용).
-export function createLimiter({ byUsername = false } = {}) {
+// 10분 창에 실패 `limit`회까지. 성공 응답(<400)은 세지 않는다. 메모리 저장(서버 1대 전제).
+// key: 무엇별로 셀지.
+//   'ip'          IP별
+//   'ip+username' IP + 소문자 아이디별 (본문의 username)
+//   'admin'       로그인한 관리자 계정별 (req.admin.adminId, requireAdmin 뒤에 둘 것. 없으면 IP)
+export function createLimiter({ key = 'ip', limit = DEFAULT_LIMIT, message = TOO_MANY } = {}) {
   return rateLimit({
     windowMs: LIMIT_WINDOW_MS,
-    limit: LIMIT_MAX_FAILURES,
+    limit,
     skipSuccessfulRequests: true,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    message: TOO_MANY,
+    message: { error: message },
     keyGenerator: req => {
       const ip = ipKeyGenerator(req.ip ?? '')
-      if (!byUsername) return ip
-      const username = String(req.body?.username ?? '').trim().toLowerCase()
-      return `${ip}|${username}`
+      if (key === 'ip+username') {
+        const username = String(req.body?.username ?? '').trim().toLowerCase()
+        return `${ip}|${username}`
+      }
+      if (key === 'admin' && req.admin?.adminId != null) return `admin:${req.admin.adminId}`
+      return ip
     },
   })
 }
