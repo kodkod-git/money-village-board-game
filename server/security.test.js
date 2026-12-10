@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
-import { maskName, maskRows } from './security.js'
+import { maskName, maskRows, parseAllowedOrigins, isOriginAllowed } from './security.js'
 
 describe('maskName', () => {
   it.each([
@@ -35,5 +35,44 @@ describe('maskRows', () => {
 
   it('배열이 아니면 그대로 돌려준다', () => {
     expect(maskRows(undefined, 'name')).toBeUndefined()
+  })
+})
+
+describe('parseAllowedOrigins', () => {
+  it('쉼표로 나누고 공백·끝 슬래시를 정리한다', () => {
+    expect(parseAllowedOrigins({ ALLOWED_ORIGINS: 'https://a.com/, https://b.com' }))
+      .toEqual(['https://a.com', 'https://b.com'])
+  })
+
+  it('값이 없으면 로컬 개발 주소만 돌려준다', () => {
+    expect(parseAllowedOrigins({})).toEqual(['http://localhost:5173', 'http://localhost:3001'])
+  })
+})
+
+describe('isOriginAllowed', () => {
+  const allowed = ['https://a.com']
+
+  it('Origin이 없으면 허용한다 (같은 도메인 요청, 헬스체크)', () => {
+    expect(isOriginAllowed(undefined, allowed)).toBe(true)
+  })
+
+  it('목록에 있으면 허용한다', () => {
+    expect(isOriginAllowed('https://a.com', allowed)).toBe(true)
+  })
+
+  it('목록에 없으면 거부한다', () => {
+    expect(isOriginAllowed('https://evil.com', allowed)).toBe(false)
+  })
+
+  it('목록에 없어도 요청 Host와 같은 도메인이면 허용한다', () => {
+    expect(isOriginAllowed('https://app.up.railway.app', allowed, 'app.up.railway.app')).toBe(true)
+  })
+
+  it('Host가 다르면 거부한다', () => {
+    expect(isOriginAllowed('https://evil.com', allowed, 'app.up.railway.app')).toBe(false)
+  })
+
+  it('잘못된 Origin 문자열은 거부한다', () => {
+    expect(isOriginAllowed('not a url', allowed, 'app.up.railway.app')).toBe(false)
   })
 })
