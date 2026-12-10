@@ -19,7 +19,8 @@ function useSubmit() {
         return false
       }
       setMessage({ kind: 'ok', text: okText })
-      return true
+      const body = await res.json().catch(() => null)
+      return body ?? true
     } catch {
       setMessage({ kind: 'error', text: '서버에 연결하지 못했습니다' })
       return false
@@ -78,8 +79,11 @@ function EmailForm({ initialEmail, onSaved }) {
 
   async function handleSubmit(e) {
     e.preventDefault()
-    const ok = await run(jsonRequest('/api/auth/me/email', 'PUT', { email: email.trim() }), '이메일을 저장했습니다')
-    if (ok) onSaved()
+    const result = await run(jsonRequest('/api/auth/me/email', 'PUT', { email: email.trim() }), '이메일을 저장했습니다')
+    if (result) {
+      setEmail(result.user?.email ?? '')
+      onSaved()
+    }
   }
 
   return (

@@ -18,7 +18,7 @@ export function AuthProvider({ children }) {
       const res = await fetch('/api/auth/me', { credentials: 'same-origin' })
       setUser(res.ok ? (await res.json()).user : null)
     } catch {
-      setUser(null)
+      // 네트워크 오류로는 로그인 상태를 바꾸지 않는다. (처음 불러올 때는 초기값 null이 그대로 남는다)
     } finally {
       setLoading(false)
     }

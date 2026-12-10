@@ -3,12 +3,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { AuthProvider, useAuth, isStaffRole, AUTH_EXPIRED_EVENT } from './AuthProvider'
 
 function Probe() {
-  const { user, loading, login, logout } = useAuth()
+  const { user, loading, login, logout, refresh } = useAuth()
   return (
     <div>
       <p>{loading ? 'loading' : user ? `user:${user.username}` : 'guest'}</p>
       <button onClick={() => login({ login: 'kim', password: 'pw', remember: true }).then(r => { window.__lastLogin = r })}>login</button>
       <button onClick={() => logout()}>logout</button>
+      <button onClick={() => refresh()}>refresh</button>
     </div>
   )
 }
@@ -80,6 +81,17 @@ describe('AuthProvider', () => {
     await screen.findByText('user:kim')
     act(() => { window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT)) })
     expect(await screen.findByText('guest')).toBeInTheDocument()
+  })
+})
+
+describe('AuthProvider refresh', () => {
+  it('로그인 뒤 새로 고침이 네트워크 오류로 실패해도 사용자를 유지한다', async () => {
+    global.fetch.mockResolvedValue({ ok: true, json: () => Promise.resolve({ user: KIM }) })
+    render(<AuthProvider><Probe /></AuthProvider>)
+    await screen.findByText('user:kim')
+    global.fetch.mockRejectedValue(new Error('offline'))
+    await act(async () => { screen.getByText('refresh').click() })
+    expect(screen.getByText('user:kim')).toBeInTheDocument()
   })
 })
 

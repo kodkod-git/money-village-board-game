@@ -84,6 +84,7 @@ export default function UserManagement({ currentUserId }) {
   const [users, setUsers] = useState(null)
   const [error, setError] = useState('')
   const [confirmTarget, setConfirmTarget] = useState(null)
+  const [busyId, setBusyId] = useState(null)
 
   const load = useCallback(async () => {
     try {
@@ -93,6 +94,7 @@ export default function UserManagement({ currentUserId }) {
         return
       }
       setUsers((await res.json()).users)
+      setError('')
     } catch {
       setError('서버에 연결하지 못했습니다')
     }
@@ -102,21 +104,45 @@ export default function UserManagement({ currentUserId }) {
 
   async function changeRole(user, role) {
     setError('')
-    const res = await adminFetch(`/api/admin/users/${user.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ role }),
-    })
-    if (!res.ok) setError(await readError(res))
-    await load()
+    setBusyId(user.id)
+    try {
+      const res = await adminFetch(`/api/admin/users/${user.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role }),
+      })
+      if (!res.ok) {
+        const text = await readError(res)
+        await load()
+        setError(text)
+        return
+      }
+      await load()
+    } catch {
+      setError('서버에 연결하지 못했습니다')
+    } finally {
+      setBusyId(null)
+    }
   }
 
   async function deactivate(user) {
     setConfirmTarget(null)
     setError('')
-    const res = await adminFetch(`/api/admin/users/${user.id}`, { method: 'DELETE' })
-    if (!res.ok) setError(await readError(res))
-    await load()
+    setBusyId(user.id)
+    try {
+      const res = await adminFetch(`/api/admin/users/${user.id}`, { method: 'DELETE' })
+      if (!res.ok) {
+        const text = await readError(res)
+        await load()
+        setError(text)
+        return
+      }
+      await load()
+    } catch {
+      setError('서버에 연결하지 못했습니다')
+    } finally {
+      setBusyId(null)
+    }
   }
 
   return (
@@ -129,13 +155,13 @@ export default function UserManagement({ currentUserId }) {
           <table className={styles.table}>
             <thead>
               <tr>
-                <th>아이디</th>
-                <th>이메일</th>
-                <th>이름</th>
-                <th>역할</th>
-                <th>가입일</th>
-                <th>마지막 로그인</th>
-                <th>상태</th>
+                <th scope="col">아이디</th>
+                <th scope="col">이메일</th>
+                <th scope="col">이름</th>
+                <th scope="col">역할</th>
+                <th scope="col">가입일</th>
+                <th scope="col">마지막 로그인</th>
+                <th scope="col">상태</th>
               </tr>
             </thead>
             <tbody>
@@ -152,7 +178,7 @@ export default function UserManagement({ currentUserId }) {
                       <select
                         aria-label={`${label} 역할`}
                         value={user.role}
-                        disabled={inactive || isSelf}
+                        disabled={inactive || isSelf || busyId === user.id}
                         onChange={e => changeRole(user, e.target.value)}
                       >
                         {Object.entries(ROLE_LABELS).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
@@ -162,7 +188,7 @@ export default function UserManagement({ currentUserId }) {
                     <td>{formatDate(user.lastLoginAt)}</td>
                     <td>
                       {inactive ? '비활성' : isSelf ? '나' : (
-                        <button type="button" className={styles.dangerBtn} aria-label={`${label} 비활성화`} onClick={() => setConfirmTarget(user)}>
+                        <button type="button" className={styles.dangerBtn} aria-label={`${label} 비활성화`} disabled={busyId === user.id} onClick={() => setConfirmTarget(user)}>
                           비활성화
                         </button>
                       )}

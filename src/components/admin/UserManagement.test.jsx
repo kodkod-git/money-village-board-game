@@ -75,6 +75,16 @@ describe('UserManagement', () => {
     expect(await screen.findByText('마지막 마스터는 강등할 수 없습니다')).toBeInTheDocument()
   })
 
+  it('역할 변경 중 네트워크 오류가 나면 연결 문구를 보여 준다', async () => {
+    render(<UserManagement currentUserId="m1" />)
+    await screen.findByText('kim@x.com')
+    global.fetch.mockImplementation((url, options = {}) => (options.method === 'PATCH'
+      ? Promise.reject(new Error('offline'))
+      : json({ users: USERS })))
+    await userEvent.selectOptions(screen.getByLabelText('kim 역할'), 'member')
+    expect(await screen.findByText('서버에 연결하지 못했습니다')).toBeInTheDocument()
+  })
+
   it('계정을 만들면 POST 후 목록을 다시 불러온다', async () => {
     render(<UserManagement currentUserId="m1" />)
     await screen.findByText('kim@x.com')

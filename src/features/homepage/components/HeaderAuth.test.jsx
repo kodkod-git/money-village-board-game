@@ -40,4 +40,24 @@ describe('HeaderAuth', () => {
     await userEvent.click(screen.getByRole('button', { name: 'mom@x.com' }))
     expect(screen.queryByRole('link', { name: '관리자 화면' })).not.toBeInTheDocument()
   })
+
+  it('Escape를 누르면 메뉴가 닫힌다', async () => {
+    renderAt('/', { user: { id: 't1', username: 'kim', email: null, displayName: '김선생', role: 'teacher' } })
+    await userEvent.click(screen.getByRole('button', { name: '김선생' }))
+    expect(screen.getByRole('link', { name: '관리자 화면' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('link', { name: '관리자 화면' })).not.toBeInTheDocument()
+  })
+
+  it('바깥을 누르면 메뉴가 닫힌다', async () => {
+    renderAt('/', { user: { id: 't1', username: 'kim', email: null, displayName: '김선생', role: 'teacher' } })
+    await userEvent.click(screen.getByRole('button', { name: '김선생' }))
+    await userEvent.click(document.body)
+    expect(screen.queryByRole('link', { name: '관리자 화면' })).not.toBeInTheDocument()
+  })
+
+  it('로그인 링크의 next에 검색 문자열도 담는다', () => {
+    renderAt('/result/1?x=2')
+    expect(screen.getByRole('link', { name: '로그인' })).toHaveAttribute('href', '/login?next=%2Fresult%2F1%3Fx%3D2')
+  })
 })

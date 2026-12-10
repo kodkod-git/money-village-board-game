@@ -62,6 +62,15 @@ describe('AdminSettings', () => {
     expect(onAccountChanged).toHaveBeenCalled()
   })
 
+  it('저장 뒤 입력 칸은 서버가 돌려준 이메일로 바뀐다', async () => {
+    global.fetch.mockImplementation(() => json({ user: { ...TEACHER, email: 'kim@x.com' } }))
+    render(<AdminSettings profile={TEACHER} onLogout={vi.fn()} onAccountChanged={vi.fn()} />)
+    await userEvent.type(screen.getByLabelText('이메일 주소'), '  KIM@x.com ')
+    await userEvent.click(screen.getByRole('button', { name: '이메일 저장' }))
+    await screen.findByText('이메일을 저장했습니다')
+    expect(screen.getByLabelText('이메일 주소')).toHaveValue('kim@x.com')
+  })
+
   it('이메일 칸은 현재 이메일로 채워져 있다', () => {
     render(<AdminSettings profile={{ ...TEACHER, email: 'kim@x.com' }} onLogout={vi.fn()} onAccountChanged={vi.fn()} />)
     expect(screen.getByLabelText('이메일 주소')).toHaveValue('kim@x.com')
