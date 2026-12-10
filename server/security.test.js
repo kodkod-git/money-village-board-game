@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
-import { maskName, maskRows, parseAllowedOrigins, isOriginAllowed } from './security.js'
+import { maskName, maskRows, parseAllowedOrigins, isOriginAllowed, createLimiter } from './security.js'
 
 describe('maskName', () => {
   it.each([
@@ -90,5 +90,21 @@ describe('isOriginAllowed', () => {
 
   it('잘못된 Origin 문자열은 거부한다', () => {
     expect(isOriginAllowed('not a url', allowed, 'app.up.railway.app')).toBe(false)
+  })
+})
+
+describe('createLimiter', () => {
+  it('skipSuccessful: false면 성공 요청도 센다', async () => {
+    const express = (await import('express')).default
+    const { once } = await import('node:events')
+    const app = express()
+    app.get('/x', createLimiter({ key: 'ip', limit: 2, skipSuccessful: false }), (_req, res) => res.json({ ok: true }))
+    const server = app.listen(0)
+    await once(server, 'listening')
+    const url = `http://127.0.0.1:${server.address().port}/x`
+    const statuses = []
+    for (let i = 0; i < 3; i++) statuses.push((await fetch(url)).status)
+    server.close()
+    expect(statuses).toEqual([200, 200, 429])
   })
 })
