@@ -1,30 +1,15 @@
 /* 나머지(프레임·헤더·카드·입력창·버튼)는 NameInput.module.css를 그대로 쓴다.
    --sx/--sy는 NameInput의 .page에서 상속받는다. */
 
-.tabs {
-  display: flex;
-  gap: clamp(6px, calc(8px * var(--sx)), 8px);
-  border-bottom: 1px solid var(--divider);
-}
-
-.tab {
-  background: none;
-  border: none;
-  padding: clamp(8px, calc(10px * var(--sy)), 10px) clamp(12px, calc(16px * var(--sx)), 16px);
-  font-size: clamp(13px, calc(15px * min(var(--sx), var(--sy))), 15px);
-  font-weight: 700;
-  color: var(--ink-2);
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-}
-
-.tabActive {
-  color: var(--blue-100);
-  border-bottom-color: var(--blue-100);
-}
-
 .error {
   color: #e53935;
   font-size: clamp(12px, calc(13px * min(var(--sx), var(--sy))), 13px);
   font-weight: 700;
+}
+
+.hint {
+  margin-top: 12px;
+  font-size: 12px;
+  text-align: center;
+  color: #8a8a8a;
 }

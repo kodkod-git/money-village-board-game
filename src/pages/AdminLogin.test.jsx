@@ -14,10 +14,10 @@ describe('AdminLogin', () => {
     expect(screen.getByRole('button', { name: '로그인하기' })).toBeInTheDocument()
   })
 
-  it('회원가입 탭 클릭 시 회원가입하기 버튼으로 바뀐다', async () => {
+  it('회원가입 탭이 없다 (계정은 마스터가 만든다)', () => {
     render(<MemoryRouter><AdminLogin onLogin={vi.fn()} /></MemoryRouter>)
-    await userEvent.click(screen.getByText('회원가입'))
-    expect(screen.getByRole('button', { name: '회원가입하기' })).toBeInTheDocument()
+    expect(screen.queryByText('회원가입')).not.toBeInTheDocument()
+    expect(screen.getByText('계정은 마스터 관리자에게 요청해주세요')).toBeInTheDocument()
   })
 
   it('로그인 성공 시 onLogin을 토큰/프로필과 함께 호출한다', async () => {
