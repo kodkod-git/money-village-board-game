@@ -844,6 +844,13 @@ if (process.env.NODE_ENV === 'production') {
   })
 }
 
+// Express 5는 거부된 라우트 Promise를 기본 HTML 오류 처리기로 보내므로, API에는 JSON 오류를 준다.
+app.use((err, _req, res, _next) => {
+  console.error(err)
+  if (res.headersSent) return
+  res.status(500).json({ error: '서버 오류가 발생했습니다' })
+})
+
 io.on('connection', (socket) => {
   socket.on('join-room', async (payload, callback) => {
     const reply = typeof callback === 'function' ? callback : () => {}

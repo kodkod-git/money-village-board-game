@@ -62,10 +62,18 @@ describe('PATCH /api/admin/users/:id', () => {
     expect((await app.request('GET', '/api/auth/me', { cookie: teacher })).status).toBe(401)
   })
 
-  it('마지막 활성 master는 강등할 수 없다 (409)', async () => {
+  it('다른 master는 강등할 수 있다 (자기 자신 강등은 위 테스트처럼 400)', async () => {
+    app = await startAuthApp()
+    const { cookie } = await app.loginAs({ role: 'master' })
+    const other = await app.users.createUser({ username: 'm2', password: 'password-1', role: 'master' })
+    expect((await app.request('PATCH', `/api/admin/users/${other.id}`, { cookie, body: { role: 'teacher' } })).status).toBe(200)
+  })
+
+  it('자기 역할은 바꿀 수 없다 (400)', async () => {
     app = await startAuthApp()
     const { user, cookie } = await app.loginAs({ role: 'master' })
-    expect((await app.request('PATCH', `/api/admin/users/${user.id}`, { cookie, body: { role: 'teacher' } })).status).toBe(409)
+    await app.users.createUser({ username: 'm2', password: 'password-1', role: 'master' })
+    expect((await app.request('PATCH', `/api/admin/users/${user.id}`, { cookie, body: { role: 'teacher' } })).status).toBe(400)
   })
 
   it('잘못된 역할 400, 없는 계정 404', async () => {
@@ -93,6 +101,12 @@ describe('DELETE /api/admin/users/:id', () => {
     app = await startAuthApp()
     const { user: me, cookie } = await app.loginAs({ role: 'master' })
     expect((await app.request('DELETE', `/api/admin/users/${me.id}`, { cookie })).status).toBe(400)
+  })
+
+  it('대문자로 쓴 자기 id도 자기 자신으로 본다 (400)', async () => {
+    app = await startAuthApp()
+    const { user, cookie } = await app.loginAs({ role: 'master' })
+    expect((await app.request('DELETE', `/api/admin/users/${user.id.toUpperCase()}`, { cookie })).status).toBe(400)
   })
 
   it('활성 master가 둘 이상이면 다른 master를 비활성화할 수 있다', async () => {

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { startAuthApp } from './testing/startAuthApp.js'
 import { createLimiter } from '../security.js'
 
@@ -129,5 +129,17 @@ describe('PUT /api/auth/me/email', () => {
     const res = await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: '' } })
     expect(res.status).toBe(200)
     expect(res.body.user.email).toBeNull()
+  })
+})
+
+describe('오류 처리', () => {
+  it('핸들러가 던지면 JSON 500', async () => {
+    app = await startAuthApp()
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(app.users, 'verifyLogin').mockRejectedValue(new Error('db'))
+    const res = await app.request('POST', '/api/auth/login', { body: { login: 'kim', password: 'password-1' } })
+    spy.mockRestore()
+    expect(res.status).toBe(500)
+    expect(res.body.error).toEqual(expect.any(String))
   })
 })

@@ -12,6 +12,10 @@ function adminView(user) {
   }
 }
 
+function isSelf(req) {
+  return String(req.params.id).toLowerCase() === String(req.user.id).toLowerCase()
+}
+
 function optionalString(v) {
   return v === undefined || v === null || v === '' || typeof v === 'string'
 }
@@ -54,20 +58,23 @@ export function createUserAdminRouter({ users, sessions, accountLimiter }) {
     if (!ROLES.includes(role)) return res.status(400).json({ error: '역할이 올바르지 않습니다' })
     const target = await users.getUser(req.params.id)
     if (!target) return res.status(404).json({ error: '계정을 찾을 수 없습니다' })
+    if (isSelf(req)) return res.status(400).json({ error: '자기 역할은 바꿀 수 없습니다' })
     if (role !== 'master' && (await isLastActiveMaster(users, target))) {
       return res.status(409).json({ error: '마지막 마스터는 강등할 수 없습니다' })
     }
     const updated = await users.updateRole(target.id, role)
+    if (!updated) return res.status(404).json({ error: '계정을 찾을 수 없습니다' })
     await sessions.deleteUserSessions(target.id)
     res.json({ user: adminView(updated) })
   })
 
   router.delete('/:id', async (req, res) => {
-    if (req.params.id === req.user.id) return res.status(400).json({ error: '자기 계정은 비활성화할 수 없습니다' })
+    if (isSelf(req)) return res.status(400).json({ error: '자기 계정은 비활성화할 수 없습니다' })
     const target = await users.getUser(req.params.id)
     if (!target) return res.status(404).json({ error: '계정을 찾을 수 없습니다' })
     if (await isLastActiveMaster(users, target)) return res.status(409).json({ error: '마지막 마스터는 비활성화할 수 없습니다' })
-    await users.deactivate(target.id)
+    const deactivated = await users.deactivate(target.id)
+    if (!deactivated) return res.status(404).json({ error: '계정을 찾을 수 없습니다' })
     await sessions.deleteUserSessions(target.id)
     res.status(204).end()
   })

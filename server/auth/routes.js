@@ -26,16 +26,21 @@ export function createAuthRouter({ users, sessions, secureCookies, loginLimiters
     if (!user) return res.status(401).json({ error: '아이디(이메일) 또는 비밀번호가 올바르지 않습니다' })
     const keep = remember === true
     const { token } = await sessions.createSession(user.id, { remember: keep })
-    await users.touchLastLogin(user.id)
+    await users.touchLastLogin(user.id).catch(err => console.error('touchLastLogin failed:', err))
     // 쿠키 수명은 서버 세션 수명과 같은 상수로 준다 (계산하면 몇 ms 차이로 초 단위가 하나 줄어든다).
     setSessionCookie(res, token, { maxAgeMs: keep ? LONG_SESSION_MS : SHORT_SESSION_MS, secure: secureCookies })
     res.json({ user: publicUser(user) })
   })
 
   router.post('/logout', async (req, res) => {
-    if (req.sessionToken) await sessions.deleteSession(req.sessionToken)
-    clearSessionCookie(res, { secure: secureCookies })
-    res.status(204).end()
+    try {
+      if (req.sessionToken) await sessions.deleteSession(req.sessionToken)
+    } catch (err) {
+      console.error('logout deleteSession failed:', err)
+    } finally {
+      clearSessionCookie(res, { secure: secureCookies })
+      res.status(204).end()
+    }
   })
 
   router.get('/me', (req, res) => {
