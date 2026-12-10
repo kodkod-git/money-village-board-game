@@ -43,7 +43,12 @@ const PORT = process.env.PORT || 3001
 // Railway 프록시 뒤에서 req.ip가 실제 접속 IP가 되도록 한다 (로그인 시도 제한에 필요).
 app.set('trust proxy', 1)
 // CSP는 Vite 빌드·외부 리소스 확인 후 별도로 켠다.
-app.use(helmet({ contentSecurityPolicy: false }))
+// 카카오 공유: SDK가 Referer로 도메인을 확인하고, PC 공유는 팝업(opener)으로 통신하므로 두 값을 완화한다.
+app.use(helmet({
+  contentSecurityPolicy: false,
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+}))
 app.use((_req, res, next) => {
   res.set('X-Robots-Tag', 'noindex, nofollow')
   next()

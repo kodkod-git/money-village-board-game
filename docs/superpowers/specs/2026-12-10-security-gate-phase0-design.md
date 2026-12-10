@@ -94,3 +94,12 @@
 CSP, 소속 마스킹, 관리자 접속 기록 보관, 쿠키 기반 인증, 사이트 전체 로그인 보호 — 1·2단계에서 다룬다.
 
 비밀번호를 바꿔도 이미 발급된 토큰(최대 12시간)은 만료 전까지 유효하다 — 1단계 쿠키 세션 전환 때 처리한다.
+
+### 후속 과제 (0단계 리뷰에서 발견, 1단계 로그인 보호와 함께 처리)
+
+- `GET /api/rooms/:code`, 소켓 `join-room`·`room-updated`: 방 코드만 알면 참가자 전체 정보(이름·소속·playerUuid)가 보인다. 1단계 QR 학생 세션으로 막는다.
+- `GET /api/rooms?classId=`: 팀장 이름(hostName) 노출.
+- `GET /api/quiz/results/:id`, `GET /api/synergy/results/:id`: `select('*')`로 아이 이름·성별·나이가 나간다(id가 uuid라 추측은 어려움). 필요한 열만 고른다.
+- `POST /api/contests/:classId/players/resolve`: 실명 존재 여부 확인에 쓰일 수 있어 요청 제한을 검토한다.
+- `trust proxy` 홉 수: Railway 앞에 프록시(예: Cloudflare)를 더 두면 값을 바꿔야 한다.
+- 카카오 공유: 배포 후 PC·모바일에서 공유 미리보기(썸네일)와 공유 팝업이 동작하는지 확인한다 (`robots.txt`에서 `kakaotalk-scrap`만 허용, helmet `referrerPolicy`·`crossOriginOpenerPolicy` 완화).
