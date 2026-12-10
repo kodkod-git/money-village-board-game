@@ -49,7 +49,7 @@ describe('App routing', () => {
   })
 
   it('/game 에서 기존 시작 화면을 렌더링한다', async () => {
-    renderAt('/game', { user: MEMBER })
+    renderAt('/game', { classPass: { classId: 'c1', expiresAt: '2026-12-10T15:00:00.000Z' } })
     expect(await screen.findByRole('button', { name: '시작하기' })).toBeInTheDocument()
     expect(screen.getByText('머니빌리지')).toBeInTheDocument()
   })
@@ -62,6 +62,11 @@ describe('App routing', () => {
   it('비로그인으로 / 에 오면 /login으로 보낸다', async () => {
     renderAt('/')
     expect(await screen.findByRole('button', { name: '로그인하기' }, { timeout: 5000 })).toBeInTheDocument()
+  })
+
+  it('입장권 없이 /join-code에 오면 QR 안내를 보여 준다', async () => {
+    renderAt('/join-code')
+    expect(await screen.findByText('선생님이 보여 주는 QR을 찍어 주세요')).toBeInTheDocument()
   })
 
   it('입장권 없이 /lobby에 오면 QR 안내를 보여 준다', async () => {

@@ -87,10 +87,13 @@ export default function AdminClassDashboard({ classId, initialName, kind = 'clas
 
   useEffect(() => {
     if (!socket || !classId) return
-    socket.emit('watch-class-rooms', { classId })
+    const watch = () => socket.emit('watch-class-rooms', { classId })
+    watch()
+    socket.on('connect', watch)
     socket.on('class-rooms-updated', loadRooms)
     return () => {
       socket.emit('unwatch-class-rooms', { classId })
+      socket.off('connect', watch)
       socket.off('class-rooms-updated', loadRooms)
     }
   }, [socket, classId, loadRooms])

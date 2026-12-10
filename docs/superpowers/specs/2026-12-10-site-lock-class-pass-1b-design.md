@@ -131,3 +131,6 @@
 - `character-preview`는 요청 소켓이 그 방에 들어가 있을 때만 방송한다.
 - 대회 실명 확인 요청 제한은 성공 요청도 센다(`createLimiter`의 `skipSuccessful: false`).
 - 미배정(`unassigned`) 가짜 수업에는 수업 QR을 만들지 않는다(서버 400, 화면에서 버튼 숨김). 학생이 보낸 `classId: 'unassigned'`는 수업 없음(null)으로 처리한다.
+- 입장권 상태 확인(`/api/class-pass/me`)과 교환(`POST /api/class-pass`)이 겹치면 나중에 시작한 요청의 결과만 반영한다(순번 가드). 처음 `/join?t=`로 들어올 때 늦게 도착한 401이 방금 받은 입장권을 지우는 경쟁을 막는다.
+- `/game`은 `classOrMember`다(입장권이 있는 학생도 시작 화면을 쓴다).
+- 공식 랭킹 이동 버튼은 로그인한 사용자나 입장권이 있을 때만 보인다.

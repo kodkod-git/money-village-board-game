@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { reconnectSharedSocket } from '../hooks/useSocket'
 
 // 학생 입장권(HttpOnly 쿠키 mv_class_pass)의 상태. 화면은 /api/class-pass/me로 알아 온다.
@@ -16,15 +16,20 @@ const ClassPassContext = createContext(DEFAULT_VALUE)
 export function ClassPassProvider({ children }) {
   const [classPass, setClassPass] = useState(null)
   const [loading, setLoading] = useState(true)
+  // 상태 확인(GET)과 교환(POST)이 겹칠 때, 나중에 시작한 쪽의 결과만 반영한다.
+  // (처음 /join?t= 로 들어오면 교환이 먼저 끝나고 늦게 온 401이 입장권을 지우는 경쟁이 있었다)
+  const seq = useRef(0)
 
   const refresh = useCallback(async () => {
+    const mine = ++seq.current
     try {
       const res = await fetch('/api/class-pass/me', { credentials: 'same-origin' })
-      setClassPass(res.ok ? await res.json() : null)
+      const data = res.ok ? await res.json() : null
+      if (mine === seq.current) setClassPass(data)
     } catch {
       // 네트워크 오류면 지금 상태를 유지한다.
     } finally {
-      setLoading(false)
+      if (mine === seq.current) setLoading(false)
     }
   }, [])
 
@@ -40,7 +45,9 @@ export function ClassPassProvider({ children }) {
       })
       const data = await res.json().catch(() => null)
       if (!res.ok) return { ok: false, error: data?.error ?? EXPIRED_MESSAGE }
+      ++seq.current
       setClassPass(data)
+      setLoading(false)
       reconnectSharedSocket()
       return { ok: true, classPass: data }
     } catch {

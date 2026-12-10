@@ -1,9 +1,11 @@
 import { render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import { describe, it, expect, vi } from 'vitest'
 import RouteGate, { JoinGate } from './RouteGate'
 import { TestAuthProvider } from './AuthProvider'
-import { TestClassPassProvider } from './ClassPassProvider'
+import { TestClassPassProvider, ClassPassProvider } from './ClassPassProvider'
+
+vi.mock('../hooks/useSocket', () => ({ reconnectSharedSocket: vi.fn() }))
 
 const MEMBER = { id: 'p1', username: 'p', email: null, displayName: null, role: 'member' }
 const PASS = { classId: 'c1', expiresAt: '2026-12-10T15:00:00.000Z' }
@@ -86,8 +88,61 @@ describe('JoinGate', () => {
     expect(screen.getByText('선생님이 보여 주는 QR을 찍어 주세요')).toBeInTheDocument()
   })
 
+  it('로그인한 교사는 교환에 실패해도 통과한다', async () => {
+    const redeem = vi.fn().mockResolvedValue({ ok: false, error: '만료' })
+    renderGate('/join?classId=c1&t=old', <JoinGate><p>이름 입력</p></JoinGate>, { redeem, user: MEMBER })
+    expect(await screen.findByText('이름 입력')).toBeInTheDocument()
+    expect(screen.queryByText('만료')).toBeNull()
+  })
+
+  it('새 t 값은 다시 교환한다', async () => {
+    const redeem = vi.fn().mockResolvedValue({ ok: true, classPass: PASS })
+    function Go() {
+      const navigate = useNavigate()
+      return <button onClick={() => navigate('/join?classId=c1&t=second')}>go</button>
+    }
+    renderGate('/join?classId=c1&t=first', <><Go /><JoinGate><Where /></JoinGate></>, { redeem, classPass: PASS })
+    await waitFor(() => expect(redeem).toHaveBeenCalledWith('first'))
+    await screen.findByText('at:/join?classId=c1')
+    screen.getByText('go').click()
+    await waitFor(() => expect(redeem).toHaveBeenCalledWith('second'))
+  })
+
   it('t가 없고 입장권이 있으면 통과', () => {
     renderGate('/join?code=AB12CD', <JoinGate><p>이름 입력</p></JoinGate>, { classPass: PASS })
     expect(screen.getByText('이름 입력')).toBeInTheDocument()
+  })
+})
+
+describe('ClassPassProvider + JoinGate 경쟁 상태', () => {
+  it('/me의 401이 교환 성공보다 늦게 도착해도 입장권을 지우지 않는다', async () => {
+    let resolveMe
+    let resolvePost
+    global.fetch = vi.fn(url => {
+      if (url === '/api/class-pass/me') {
+        return new Promise(r => { resolveMe = () => r({ ok: false, status: 401, json: () => Promise.resolve({}) }) })
+      }
+      return new Promise(r => { resolvePost = () => r({ ok: true, status: 200, json: () => Promise.resolve(PASS) }) })
+    })
+    render(
+      <TestAuthProvider user={null}>
+        <ClassPassProvider>
+          <MemoryRouter initialEntries={['/join?classId=c1&t=tok']}>
+            <Routes>
+              <Route path="/join" element={<JoinGate><p>이름 입력</p></JoinGate>} />
+            </Routes>
+          </MemoryRouter>
+        </ClassPassProvider>
+      </TestAuthProvider>
+    )
+    await waitFor(() => expect(resolvePost).toBeDefined())
+    resolvePost()
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(2))
+    await new Promise(r => setTimeout(r, 0))
+    resolveMe()
+    expect(await screen.findByText('이름 입력')).toBeInTheDocument()
+    await new Promise(r => setTimeout(r, 20))
+    expect(screen.getByText('이름 입력')).toBeInTheDocument()
+    expect(screen.queryByText('선생님이 보여 주는 QR을 찍어 주세요')).toBeNull()
   })
 })

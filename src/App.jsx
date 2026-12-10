@@ -41,7 +41,7 @@ export default function App() {
             <Route path="/curriculum" element={<CurriculumPage />} />
             <Route path="/contact" element={<ContactPage />} />
           </Route>
-          <Route path="/game" element={<RouteGate level="member"><LandingPage /></RouteGate>} />
+          <Route path="/game" element={<RouteGate level="classOrMember"><LandingPage /></RouteGate>} />
           <Route path="/join-code" element={<RouteGate level="classOrMember"><TeamCodeInput /></RouteGate>} />
           <Route path="/join" element={<JoinGate><NameInput /></JoinGate>} />
           <Route path="/select" element={<RouteGate level="classOrMember"><CharacterSelect /></RouteGate>} />

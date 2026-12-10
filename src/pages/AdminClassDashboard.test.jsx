@@ -226,6 +226,16 @@ describe('AdminClassDashboard', () => {
     expect(socket.emit).toHaveBeenCalledWith('unwatch-class-rooms', { classId: 'class-1' })
   })
 
+  it('소켓이 다시 연결되면 watch-class-rooms를 다시 보낸다', async () => {
+    renderDashboard()
+    await screen.findByText('홍길동')
+    const socket = io()
+    const [, onConnect] = socket.on.mock.calls.findLast(([ev]) => ev === 'connect')
+    socket.emit.mockClear()
+    onConnect()
+    expect(socket.emit).toHaveBeenCalledWith('watch-class-rooms', { classId: 'class-1' })
+  })
+
   it('class-rooms-updated 이벤트를 받으면 팀 목록을 다시 조회한다', async () => {
     renderDashboard()
     await screen.findByText('홍길동')

@@ -1,9 +1,21 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render as rtlRender, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import RankingPage from './RankingPage'
 import { SURVEY_URL } from '../constants/survey'
+import { TestAuthProvider } from '../auth/AuthProvider'
+import { TestClassPassProvider } from '../auth/ClassPassProvider'
+
+const MEMBER = { id: 'p1', username: 'p', email: null, displayName: null, role: 'member' }
+
+// 기본은 로그인한 회원. 공식 랭킹 버튼 노출 조건을 볼 때는 wrapper를 직접 준다.
+function render(ui, options) {
+  return rtlRender(ui, {
+    wrapper: ({ children }) => <TestAuthProvider user={MEMBER}>{children}</TestAuthProvider>,
+    ...options,
+  })
+}
 
 function renderAt(path) {
   return render(
@@ -360,6 +372,33 @@ describe('RankingPage', () => {
 })
 
 describe('공식 랭킹 연결', () => {
+  it('회원도 입장권도 없으면 공식 랭킹 버튼을 숨긴다', async () => {
+    rtlRender(
+      <TestAuthProvider user={null}>
+        <TestClassPassProvider classPass={null}>
+          <MemoryRouter initialEntries={['/ranking']}>
+            <Routes><Route path="/ranking" element={<RankingPage />} /></Routes>
+          </MemoryRouter>
+        </TestClassPassProvider>
+      </TestAuthProvider>
+    )
+    await screen.findByText('랭킹')
+    expect(screen.queryByRole('button', { name: '공식 랭킹 보러가기' })).toBeNull()
+  })
+
+  it('입장권만 있어도 공식 랭킹 버튼이 보인다', async () => {
+    rtlRender(
+      <TestAuthProvider user={null}>
+        <TestClassPassProvider classPass={{ classId: 'c1', expiresAt: 'x' }}>
+          <MemoryRouter initialEntries={['/ranking']}>
+            <Routes><Route path="/ranking" element={<RankingPage />} /></Routes>
+          </MemoryRouter>
+        </TestClassPassProvider>
+      </TestAuthProvider>
+    )
+    expect(await screen.findByRole('button', { name: '공식 랭킹 보러가기' })).toBeInTheDocument()
+  })
+
   it('홈 랭킹에 공식 랭킹 보러가기 버튼이 있고 누르면 이동한다', async () => {
     renderAt('/ranking')
     await userEvent.click(await screen.findByRole('button', { name: '공식 랭킹 보러가기' }))

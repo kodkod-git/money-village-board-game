@@ -12,6 +12,8 @@ import { copyGameResultLink, shareGameResultToKakao, LINK_COPIED_NOTICE } from '
 import { SURVEY_URL } from '../constants/survey'
 import { toAdminPlayer, toAdminPrices } from '../utils/adminPlayerAdapters'
 import useBodyClass from '../hooks/useBodyClass'
+import { useAuth } from '../auth/AuthProvider'
+import { useClassPass } from '../auth/ClassPassProvider'
 import styles from './RankingPage.module.css'
 
 const CATEGORY_TABS = [
@@ -33,6 +35,10 @@ export default function RankingPage() {
   useBodyClass('onboarding-mode')
   const { sessionId } = useParams()
   const navigate = useNavigate()
+  const { user } = useAuth()
+  const { classPass } = useClassPass()
+  // 공식 랭킹은 로그인한 사람이나 수업 입장권이 있는 학생만 볼 수 있다.
+  const canViewOfficial = Boolean(user || classPass)
   const isV2 = Boolean(sessionId)
 
   const [category, setCategory] = useState('totalAssets')
@@ -191,15 +197,17 @@ export default function RankingPage() {
             )}
           </>
         )}
-        <button
-          type="button"
-          className={`${styles.shareIconBtn} ${styles.officialIconBtn}`}
-          onClick={() => navigate('/ranking/official')}
-          aria-label="공식 랭킹 보러가기"
-          title="공식 랭킹 보러가기"
-        >
-          <span className={styles.trophyIcon} aria-hidden="true" />
-        </button>
+        {canViewOfficial && (
+          <button
+            type="button"
+            className={`${styles.shareIconBtn} ${styles.officialIconBtn}`}
+            onClick={() => navigate('/ranking/official')}
+            aria-label="공식 랭킹 보러가기"
+            title="공식 랭킹 보러가기"
+          >
+            <span className={styles.trophyIcon} aria-hidden="true" />
+          </button>
+        )}
       </div>
       <div className={styles.inner}>
         <div className={styles.header}>

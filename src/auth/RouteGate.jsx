@@ -50,15 +50,17 @@ export default function RouteGate({ level, children }) {
 export function JoinGate({ children }) {
   const [searchParams] = useSearchParams()
   const { redeem } = useClassPass()
+  const { user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const token = searchParams.get('t')
   const [error, setError] = useState('')
-  const started = useRef(false)
+  const handledToken = useRef(null)
 
   useEffect(() => {
-    if (!token || started.current) return
-    started.current = true
+    if (!token || handledToken.current === token) return
+    handledToken.current = token
+    setError('')
     redeem(token).then(result => {
       if (!result.ok) {
         setError(result.error)
@@ -71,7 +73,7 @@ export function JoinGate({ children }) {
     })
   }, [token, redeem, navigate, location.pathname, searchParams])
 
-  if (error) return <JoinRequired message={error} />
-  if (token) return null
+  if (error && !user) return <JoinRequired message={error} />
+  if (token && !error) return null
   return <RouteGate level="classOrMember">{children}</RouteGate>
 }

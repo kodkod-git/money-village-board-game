@@ -171,6 +171,46 @@ describe('Lobby (team grid)', () => {
     expect(await screen.findByText('팀을 찾을 수 없어요. 코드를 다시 확인해주세요.')).toBeInTheDocument()
   })
 
+  it('팀 목록 조회가 403이면 빈 목록으로 두고 깨지지 않는다', async () => {
+    fetch.mockResolvedValue({ ok: false, status: 403, json: async () => ({ error: '권한이 없습니다', code: 'FORBIDDEN' }) })
+    renderLobby()
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    expect(await screen.findByText('방 만들기')).toBeInTheDocument()
+  })
+
+  it('방 만들기 요청이 실패하면 join-room을 보내지 않고 안내한다', async () => {
+    fetch.mockImplementation((url, opts) => {
+      if (opts?.method === 'POST') return Promise.resolve({ ok: false, status: 403, json: async () => ({ code: 'FORBIDDEN' }) })
+      return Promise.resolve({ ok: true, json: async () => [] })
+    })
+    const socket = io()
+    renderLobby()
+    fireEvent.click(screen.getByText('방 만들기'))
+    expect(await screen.findByText('팀을 만들지 못했어요. 다시 시도해주세요.')).toBeInTheDocument()
+    expect(socket.emit).not.toHaveBeenCalledWith('join-room', expect.anything(), expect.anything())
+  })
+
+  it('수업 범위 밖 팀이면 FORBIDDEN을 한글로 안내한다', async () => {
+    fetch.mockResolvedValue({
+      ok: true,
+      json: async () => [{ code: 'A3F9C1', status: 'live', playerCount: 1, characters: ['c1'], hostName: '영희', teamNumber: 1 }],
+    })
+    const socket = io()
+    socket.emit.mockImplementation((event, data, cb) => cb?.({ ok: false, error: 'FORBIDDEN' }))
+    renderLobby()
+    fireEvent.click(await screen.findByText('팀 1'))
+    expect(await screen.findByText('이 수업의 팀이 아니에요. 선생님 QR로 다시 들어와 주세요.')).toBeInTheDocument()
+  })
+
+  it('소켓이 다시 연결되면 watch-class-rooms를 다시 보낸다', () => {
+    const socket = io()
+    renderLobby()
+    const [, onConnect] = socket.on.mock.calls.findLast(([ev]) => ev === 'connect')
+    socket.emit.mockClear()
+    onConnect()
+    expect(socket.emit).toHaveBeenCalledWith('watch-class-rooms', { classId: 'class-1' })
+  })
+
   it('방 만들기 클릭 시 방장으로 새 팀을 만들어 팀 화면으로 이동한다', async () => {
     fetch.mockImplementation((url, opts) => {
       if (opts?.method === 'POST') return Promise.resolve({ ok: true, json: async () => ({ code: 'NEW001' }) })

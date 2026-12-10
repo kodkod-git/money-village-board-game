@@ -18,6 +18,7 @@ const JOIN_ERROR_MESSAGES = {
   'Official player required': '대회 QR로 다시 들어와 주세요.',
   'Official player not in contest': '대회 QR로 다시 들어와 주세요.',
   'Official player already in room': '이미 이 테이블에 참가 중이에요.',
+  FORBIDDEN: '이 수업의 팀이 아니에요. 선생님 QR로 다시 들어와 주세요.',
 }
 
 function joinErrorMessage(error) {
@@ -49,8 +50,8 @@ export default function Lobby() {
   const loadRooms = useCallback(() => {
     if (!classId) return
     fetch(`/api/rooms?classId=${encodeURIComponent(classId)}`)
-      .then(r => r.json())
-      .then(setRooms)
+      .then(r => (r.ok ? r.json() : []))
+      .then(data => setRooms(Array.isArray(data) ? data : []))
       .catch(() => {})
   }, [classId])
 
@@ -73,10 +74,13 @@ export default function Lobby() {
 
   useEffect(() => {
     if (!socket || !classId) return
-    socket.emit('watch-class-rooms', { classId })
+    const watch = () => socket.emit('watch-class-rooms', { classId })
+    watch()
+    socket.on('connect', watch)
     socket.on('class-rooms-updated', loadRooms)
     return () => {
       socket.emit('unwatch-class-rooms', { classId })
+      socket.off('connect', watch)
       socket.off('class-rooms-updated', loadRooms)
     }
   }, [socket, classId, loadRooms])
@@ -112,8 +116,13 @@ export default function Lobby() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ classId: classId || null }),
     })
-    const { code } = await res.json()
-    joinRoom(code, true)
+    const data = res.ok ? await res.json().catch(() => null) : null
+    if (!data?.code) {
+      setIsJoining(false)
+      toast('팀을 만들지 못했어요. 다시 시도해주세요.')
+      return
+    }
+    joinRoom(data.code, true)
   }
 
   function handleJoinRoomCard(code) {
