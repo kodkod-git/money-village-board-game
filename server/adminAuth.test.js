@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest'
-import { signAdminToken, requireAdmin } from './adminAuth.js'
+import { signAdminToken, requireAdmin, optionalAdmin } from './adminAuth.js'
 
 function mockReqRes(headerValue) {
   const req = { get: () => headerValue }
@@ -43,5 +43,20 @@ describe('signAdminToken / requireAdmin', () => {
 
     expect(res.statusCode).toBe(401)
     expect(next).not.toHaveBeenCalled()
+  })
+})
+
+describe('optionalAdmin', () => {
+  it('유효한 토큰이면 관리자 정보를 돌려준다', () => {
+    const token = signAdminToken({ id: 'a1', username: 'kim', isSuper: false })
+    expect(optionalAdmin({ get: () => `Bearer ${token}` })).toMatchObject({ adminId: 'a1', username: 'kim' })
+  })
+
+  it('토큰이 없으면 null', () => {
+    expect(optionalAdmin({ get: () => undefined })).toBeNull()
+  })
+
+  it('토큰이 잘못되면 null (401을 내지 않음)', () => {
+    expect(optionalAdmin({ get: () => 'Bearer forged' })).toBeNull()
   })
 })

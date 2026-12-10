@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken'
+import { resolveJwtSecret } from './security.js'
 
-const JWT_SECRET = process.env.ADMIN_JWT_SECRET || 'dev-secret-change-me'
+const JWT_SECRET = resolveJwtSecret(process.env)
 const TOKEN_EXPIRY = '12h'
 
 export function signAdminToken(admin) {
@@ -11,14 +12,29 @@ export function signAdminToken(admin) {
   )
 }
 
-export function requireAdmin(req, res, next) {
+function readBearer(req) {
   const header = req.get('Authorization') || ''
-  const token = header.startsWith('Bearer ') ? header.slice(7) : null
+  return header.startsWith('Bearer ') ? header.slice(7) : null
+}
+
+export function requireAdmin(req, res, next) {
+  const token = readBearer(req)
   if (!token) return res.status(401).json({ error: 'Missing token' })
   try {
     req.admin = jwt.verify(token, JWT_SECRET)
     next()
   } catch {
     res.status(401).json({ error: 'Invalid or expired token' })
+  }
+}
+
+// 토큰이 유효하면 관리자 정보, 없거나 잘못되면 null. 공개 API에서 원본/마스킹을 고를 때 쓴다.
+export function optionalAdmin(req) {
+  const token = readBearer(req)
+  if (!token) return null
+  try {
+    return jwt.verify(token, JWT_SECRET)
+  } catch {
+    return null
   }
 }
