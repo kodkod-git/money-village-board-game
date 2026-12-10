@@ -2,6 +2,8 @@ import 'dotenv/config'
 import express from 'express'
 import { createServer } from 'http'
 import { Server } from 'socket.io'
+import helmet from 'helmet'
+import cors from 'cors'
 import { fileURLToPath } from 'url'
 import path from 'path'
 import qrcode from 'qrcode'
@@ -12,8 +14,10 @@ import { saveSynergyResult, getSynergyResult } from './synergy.js'
 import { renderSynergyThumbnail } from './synergyThumbnail.js'
 import { listSurveyResponses, SURVEY_TABLES } from './surveyResponses.js'
 import { parseSurveyEvent, saveSurveyEvent, listSurveyEvents, summarizeSurveyEvents } from './surveyEvents.js'
-import { createAdmin, verifyAdminPassword, seedMasterAdmin } from './admins.js'
-import { signAdminToken, requireAdmin } from './adminAuth.js'
+import { createAdmin, verifyAdminPassword, seedMasterAdmin, updateAdminPassword } from './admins.js'
+import { signAdminToken, requireAdmin, optionalAdmin } from './adminAuth.js'
+import { parseAllowedOrigins, isOriginAllowed, maskRows, createLimiter, LOGIN_TOO_MANY } from './security.js'
+import { createAdminAccountRouter } from './adminAccountRoutes.js'
 import { createClass, listClassesForAdmin, hasClassAccess, updateClassName, deleteClass, getClassInfo, listOfficialContests, UNASSIGNED_CLASS } from './classes.js'
 import { resolveOfficialPlayer, getOfficialPlayer, normalizeRealName } from './officialPlayers.js'
 import { buildOfficialRankings } from './officialRanking.js'
@@ -28,9 +32,25 @@ import * as eftiRecordXlsx from './eftiRecord/xlsx.js'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = express()
 const httpServer = createServer(app)
-const io = new Server(httpServer, { cors: { origin: '*' } })
+const allowedOrigins = parseAllowedOrigins(process.env)
+// 웹소켓에는 브라우저 CORS가 적용되지 않으므로 allowRequest에서 Origin을 직접 확인한다.
+const io = new Server(httpServer, {
+  cors: { origin: allowedOrigins },
+  allowRequest: (req, callback) => callback(null, isOriginAllowed(req.headers.origin, allowedOrigins, req.headers.host)),
+})
 const PORT = process.env.PORT || 3001
 
+// Railway 프록시 뒤에서 req.ip가 실제 접속 IP가 되도록 한다 (로그인 시도 제한에 필요).
+app.set('trust proxy', 1)
+// CSP는 Vite 빌드·외부 리소스 확인 후 별도로 켠다.
+app.use(helmet({ contentSecurityPolicy: false }))
+app.use((_req, res, next) => {
+  res.set('X-Robots-Tag', 'noindex, nofollow')
+  next()
+})
+app.use((req, res, next) => cors({
+  origin: (origin, cb) => cb(null, isOriginAllowed(origin, allowedOrigins, req.headers.host)),
+})(req, res, next))
 app.use(express.json())
 
 if (process.env.NODE_ENV === 'production') {
@@ -110,7 +130,10 @@ app.get('/api/official-rankings', async (req, res) => {
     ])
     if (info && info.kind !== 'official') return res.json({ contests, points: [], bestAssets: [] })
     const rows = await getOfficialResultRows({ classId, boardCount: classId ? null : boardCount })
-    res.json({ contests, ...buildOfficialRankings(rows) })
+    const rankings = buildOfficialRankings(rows)
+    // 관리자 토큰이 없으면 아이 실명 가운데를 가린다 (보안 0단계 0-6).
+    if (optionalAdmin(req)) return res.json({ contests, ...rankings })
+    res.json({ contests, points: maskRows(rankings.points, 'realName'), bestAssets: maskRows(rankings.bestAssets, 'realName') })
   } catch (err) {
     console.error('official rankings error:', err)
     res.status(500).json({ error: 'Failed to fetch official rankings' })
@@ -292,7 +315,7 @@ app.get('/api/rankings', async (req, res) => {
       includeOfficial: req.query.includeOfficial === '1',
       boardCount: boardCount ? toBoardCount(boardCount) : null,
     })
-    res.json(rankings)
+    res.json(optionalAdmin(req) ? rankings : maskRows(rankings, 'name'))
   } catch (err) {
     console.error('rankings error:', err)
     res.status(500).json({ error: 'Failed to fetch rankings' })
@@ -302,32 +325,18 @@ app.get('/api/rankings', async (req, res) => {
 // EFTI 성향기록지 입력·조회 (docs/superpowers/specs/2026-11-23-efti-record-page-design.md)
 app.use('/api/admin/efti-record', createEftiRecordRouter({ repo: eftiRecordRepo, xlsx: eftiRecordXlsx, requireAdmin }))
 
-app.post('/api/admin/signup', async (req, res) => {
-  const { username, password } = req.body
-  if (!username?.trim() || !password?.trim()) {
-    return res.status(400).json({ error: '아이디와 비밀번호를 입력해주세요' })
-  }
-  try {
-    const admin = await createAdmin(username.trim(), password)
-    const token = signAdminToken(admin)
-    res.json({ token, username: admin.username, isSuper: admin.isSuper })
-  } catch (err) {
-    if (err.code === '23505') return res.status(409).json({ error: '이미 존재하는 아이디입니다' })
-    console.error('admin signup error:', err)
-    res.status(500).json({ error: 'Failed to create admin' })
-  }
-})
-
-app.post('/api/admin/login', async (req, res) => {
-  const { username, password } = req.body
-  if (!username?.trim() || !password?.trim()) {
-    return res.status(400).json({ error: '아이디와 비밀번호를 입력해주세요' })
-  }
-  const admin = await verifyAdminPassword(username.trim(), password)
-  if (!admin) return res.status(401).json({ error: '아이디 또는 비밀번호가 올바르지 않습니다' })
-  const token = signAdminToken(admin)
-  res.json({ token, username: admin.username, isSuper: admin.isSuper })
-})
+app.use('/api/admin', createAdminAccountRouter({
+  admins: { verifyAdminPassword, createAdmin, updateAdminPassword },
+  requireAdmin,
+  signToken: signAdminToken,
+  // IP당 느슨한 상한(아이디를 바꿔 가며 시도하는 공격 대비) + IP·아이디별 5회
+  loginLimiters: [
+    createLimiter({ key: 'ip', limit: 30, message: LOGIN_TOO_MANY }),
+    createLimiter({ key: 'ip+username', message: LOGIN_TOO_MANY }),
+  ],
+  accountLimiter: createLimiter({ key: 'ip' }),
+  passwordLimiter: createLimiter({ key: 'admin' }),
+}))
 
 app.get('/api/admin/classes', requireAdmin, async (req, res) => {
   try {
@@ -776,6 +785,24 @@ app.get('/api/results/:sessionId', async (req, res) => {
   try {
     const { session, results } = await getGameResult(req.params.sessionId)
     const className = session.classes?.name ?? UNASSIGNED_CLASS
+    const players = results.map((r, i) => ({
+      rank: i + 1,
+      name: r.name,
+      affiliation: r.affiliation,
+      className,
+      character: r.character,
+      job: r.job,
+      cash: r.cash,
+      stockHoldings: r.stock_holdings,
+      realEstateHoldings: r.real_estate_holdings,
+      badges: r.badges,
+      totalAssets: Number(r.total_assets),
+      stockValue: r.stock_value != null ? Number(r.stock_value) : null,
+      realEstateValue: r.real_estate_value != null ? Number(r.real_estate_value) : null,
+      playerUuid: r.player_uuid,
+      officialPlayerId: r.official_player_id ?? null,
+      teamCode: session.team_code,
+    }))
     res.json({
       teamCode: session.team_code,
       createdAt: session.created_at,
@@ -785,24 +812,7 @@ app.get('/api/results/:sessionId', async (req, res) => {
       boardCount: toBoardCount(session.classes?.board_count),
       stockPrices: session.stock_prices,
       realEstatePrices: session.real_estate_prices,
-      players: results.map((r, i) => ({
-        rank: i + 1,
-        name: r.name,
-        affiliation: r.affiliation,
-        className,
-        character: r.character,
-        job: r.job,
-        cash: r.cash,
-        stockHoldings: r.stock_holdings,
-        realEstateHoldings: r.real_estate_holdings,
-        badges: r.badges,
-        totalAssets: Number(r.total_assets),
-        stockValue: r.stock_value != null ? Number(r.stock_value) : null,
-        realEstateValue: r.real_estate_value != null ? Number(r.real_estate_value) : null,
-        playerUuid: r.player_uuid,
-        officialPlayerId: r.official_player_id ?? null,
-        teamCode: session.team_code,
-      })),
+      players: optionalAdmin(req) ? players : maskRows(players, 'name'),
     })
   } catch (err) {
     console.error('results error:', err)
