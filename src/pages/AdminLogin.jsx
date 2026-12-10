@@ -11,21 +11,29 @@ export default function AdminLogin({ onLogin }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
-    const res = await fetch('/api/admin/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
-    })
-    const data = await res.json()
-    if (!res.ok) {
-      setError(data.error ?? '오류가 발생했습니다')
-      return
+    setBusy(true)
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        setError(data.error ?? '오류가 발생했습니다')
+        return
+      }
+      onLogin(data.token, { username: data.username, isSuper: data.isSuper })
+    } catch {
+      setError('서버에 연결하지 못했습니다')
+    } finally {
+      setBusy(false)
     }
-    onLogin(data.token, { username: data.username, isSuper: data.isSuper })
   }
 
   return (
@@ -42,6 +50,7 @@ export default function AdminLogin({ onLogin }) {
             id="admin-username"
             className={styles.input}
             placeholder="아이디"
+            autoComplete="username"
             value={username}
             onChange={e => setUsername(e.target.value)}
           />
@@ -53,12 +62,13 @@ export default function AdminLogin({ onLogin }) {
             className={styles.input}
             type="password"
             placeholder="비밀번호"
+            autoComplete="current-password"
             value={password}
             onChange={e => setPassword(e.target.value)}
           />
         </div>
         {error && <p className={loginStyles.error}>{error}</p>}
-        <button type="submit" className={styles.gradBtn}>로그인하기</button>
+        <button type="submit" className={styles.gradBtn} disabled={busy}>로그인하기</button>
         <p className={loginStyles.hint}>계정은 마스터 관리자에게 요청해주세요</p>
       </form>
     </div>

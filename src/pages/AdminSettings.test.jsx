@@ -64,4 +64,27 @@ describe('AdminSettings', () => {
     expect(await screen.findByText('lee 계정을 만들었습니다')).toBeInTheDocument()
     expect(screen.getByLabelText('새 계정 아이디')).toHaveValue('')
   })
+
+  it('계정 만들기 비밀번호 입력칸은 autocomplete가 new-password다', () => {
+    render(<AdminSettings profile={MASTER} onLogout={vi.fn()} />)
+    expect(screen.getByLabelText('초기 비밀번호')).toHaveAttribute('autocomplete', 'new-password')
+  })
+
+  it('429 응답의 안내 문구를 보여준다', async () => {
+    global.fetch.mockResolvedValue({ ok: false, status: 429, json: () => Promise.resolve({ error: '시도가 너무 많습니다. 잠시 후 다시 시도해주세요' }) })
+    render(<AdminSettings profile={TEACHER} onLogout={vi.fn()} />)
+    await userEvent.type(screen.getByLabelText('현재 비밀번호'), 'old-password')
+    await userEvent.type(screen.getByLabelText('새 비밀번호'), 'new-password-1')
+    await userEvent.click(screen.getByRole('button', { name: '비밀번호 바꾸기' }))
+    expect(await screen.findByText('시도가 너무 많습니다. 잠시 후 다시 시도해주세요')).toBeInTheDocument()
+  })
+
+  it('네트워크 오류면 연결 실패 문구를 보여준다', async () => {
+    global.fetch.mockRejectedValue(new TypeError('Failed to fetch'))
+    render(<AdminSettings profile={TEACHER} onLogout={vi.fn()} />)
+    await userEvent.type(screen.getByLabelText('현재 비밀번호'), 'old-password')
+    await userEvent.type(screen.getByLabelText('새 비밀번호'), 'new-password-1')
+    await userEvent.click(screen.getByRole('button', { name: '비밀번호 바꾸기' }))
+    expect(await screen.findByText('서버에 연결하지 못했습니다')).toBeInTheDocument()
+  })
 })

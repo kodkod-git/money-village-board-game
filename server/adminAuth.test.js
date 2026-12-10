@@ -38,6 +38,7 @@ describe('signAdminToken / requireAdmin', () => {
     requireAdmin(req, res, next)
 
     expect(res.statusCode).toBe(401)
+    expect(res.body).toEqual({ error: '로그인이 필요합니다', code: 'AUTH_REQUIRED' })
     expect(next).not.toHaveBeenCalled()
   })
 
@@ -48,6 +49,7 @@ describe('signAdminToken / requireAdmin', () => {
     requireAdmin(req, res, next)
 
     expect(res.statusCode).toBe(401)
+    expect(res.body).toEqual({ error: '로그인이 만료되었습니다. 다시 로그인해주세요', code: 'TOKEN_EXPIRED' })
     expect(next).not.toHaveBeenCalled()
   })
 })

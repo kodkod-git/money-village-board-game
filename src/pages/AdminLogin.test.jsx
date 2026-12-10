@@ -50,6 +50,42 @@ describe('AdminLogin', () => {
 
     expect(await screen.findByText('아이디 또는 비밀번호가 올바르지 않습니다')).toBeInTheDocument()
   })
+
+  it('429 응답의 안내 문구를 보여준다', async () => {
+    global.fetch.mockResolvedValue({
+      ok: false,
+      status: 429,
+      json: () => Promise.resolve({ error: '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해주세요' }),
+    })
+    render(<MemoryRouter><AdminLogin onLogin={vi.fn()} /></MemoryRouter>)
+    await userEvent.type(screen.getByPlaceholderText('아이디'), 'admin')
+    await userEvent.type(screen.getByPlaceholderText('비밀번호'), 'wrong')
+    await userEvent.click(screen.getByRole('button', { name: '로그인하기' }))
+    expect(await screen.findByText('로그인 시도가 너무 많습니다. 잠시 후 다시 시도해주세요')).toBeInTheDocument()
+  })
+
+  it('네트워크 오류면 연결 실패 문구를 보여주고 버튼이 다시 켜진다', async () => {
+    global.fetch.mockRejectedValue(new TypeError('Failed to fetch'))
+    render(<MemoryRouter><AdminLogin onLogin={vi.fn()} /></MemoryRouter>)
+    await userEvent.type(screen.getByPlaceholderText('아이디'), 'admin')
+    await userEvent.type(screen.getByPlaceholderText('비밀번호'), 'pw')
+    await userEvent.click(screen.getByRole('button', { name: '로그인하기' }))
+    expect(await screen.findByText('서버에 연결하지 못했습니다')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '로그인하기' })).toBeEnabled()
+  })
+
+  it('요청이 끝나기 전에는 로그인 버튼이 비활성화된다', async () => {
+    let resolveFetch
+    global.fetch.mockReturnValue(new Promise(resolve => { resolveFetch = resolve }))
+    render(<MemoryRouter><AdminLogin onLogin={vi.fn()} /></MemoryRouter>)
+    await userEvent.type(screen.getByPlaceholderText('아이디'), 'admin')
+    await userEvent.type(screen.getByPlaceholderText('비밀번호'), 'pw')
+    await userEvent.click(screen.getByRole('button', { name: '로그인하기' }))
+    expect(screen.getByRole('button', { name: '로그인하기' })).toBeDisabled()
+    resolveFetch({ ok: false, json: () => Promise.resolve({ error: '실패' }) })
+    expect(await screen.findByText('실패')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '로그인하기' })).toBeEnabled()
+  })
 })
 
 describe('AdminLogin 레이아웃', () => {

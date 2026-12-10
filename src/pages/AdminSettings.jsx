@@ -32,7 +32,7 @@ function useSubmit() {
 
 function FormMessage({ message }) {
   if (!message) return null
-  return <p className={message.kind === 'ok' ? styles.ok : styles.error}>{message.text}</p>
+  return <p role="status" className={message.kind === 'ok' ? styles.ok : styles.error}>{message.text}</p>
 }
 
 function jsonRequest(url, method, body) {
@@ -59,11 +59,11 @@ function PasswordChangeForm() {
       <h2 className={styles.formTitle}>비밀번호 변경</h2>
       <label className={styles.field}>
         <span className={styles.label}>현재 비밀번호</span>
-        <input className={styles.input} type="password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} />
+        <input className={styles.input} type="password" autoComplete="current-password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} />
       </label>
       <label className={styles.field}>
         <span className={styles.label}>새 비밀번호</span>
-        <input className={styles.input} type="password" placeholder="8자 이상" value={newPassword} onChange={e => setNewPassword(e.target.value)} />
+        <input className={styles.input} type="password" autoComplete="new-password" placeholder="8자 이상" value={newPassword} onChange={e => setNewPassword(e.target.value)} />
       </label>
       <FormMessage message={message} />
       <button type="submit" className={styles.primaryBtn} disabled={busy}>비밀번호 바꾸기</button>
@@ -88,11 +88,11 @@ function AccountCreateForm() {
       <h2 className={styles.formTitle}>계정 만들기</h2>
       <label className={styles.field}>
         <span className={styles.label}>새 계정 아이디</span>
-        <input className={styles.input} value={username} onChange={e => setUsername(e.target.value)} />
+        <input className={styles.input} autoComplete="off" value={username} onChange={e => setUsername(e.target.value)} />
       </label>
       <label className={styles.field}>
         <span className={styles.label}>초기 비밀번호</span>
-        <input className={styles.input} type="password" placeholder="8자 이상" value={password} onChange={e => setPassword(e.target.value)} />
+        <input className={styles.input} type="password" autoComplete="new-password" placeholder="8자 이상" value={password} onChange={e => setPassword(e.target.value)} />
       </label>
       <FormMessage message={message} />
       <button type="submit" className={styles.primaryBtn} disabled={busy}>계정 만들기</button>

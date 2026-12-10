@@ -20,12 +20,12 @@ function readBearer(req) {
 
 export function requireAdmin(req, res, next) {
   const token = readBearer(req)
-  if (!token) return res.status(401).json({ error: 'Missing token' })
+  if (!token) return res.status(401).json({ error: '로그인이 필요합니다', code: 'AUTH_REQUIRED' })
   try {
     req.admin = jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGORITHM] })
     next()
   } catch {
-    res.status(401).json({ error: 'Invalid or expired token' })
+    res.status(401).json({ error: '로그인이 만료되었습니다. 다시 로그인해주세요', code: 'TOKEN_EXPIRED' })
   }
 }
 

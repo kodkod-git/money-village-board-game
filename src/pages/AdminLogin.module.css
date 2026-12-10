@@ -9,7 +9,7 @@
 
 .hint {
   margin-top: 12px;
-  font-size: 12px;
+  font-size: clamp(11px, calc(12px * min(var(--sx), var(--sy))), 12px);
   text-align: center;
   color: #8a8a8a;
 }
