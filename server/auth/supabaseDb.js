@@ -57,10 +57,13 @@ export function createSupabaseAuthDb(supabase) {
       if (error) throw error
       return toUser(data)
     },
-    // uuid 형식이 아니면 PostgREST가 오류를 내므로 "없음"으로 본다.
+    // uuid 형식이 아니면(22P02) "없음"으로 보고, 그 밖의 오류는 그대로 던진다.
     async getUserById(id) {
       const { data, error } = await users().select(USER_COLUMNS).eq('id', id).maybeSingle()
-      if (error) return null
+      if (error) {
+        if (error.code === '22P02') return null
+        throw error
+      }
       return toUser(data)
     },
     async insertUser(fields) {

@@ -53,7 +53,7 @@ CREATE INDEX user_sessions_user_id_idx ON boardgame.user_sessions (user_id);
 - `admin_class_access.admin_id`, `classes.created_by`는 이름 변경 후에도 같은 행을 가리킨다. 열 이름은 바꾸지 않는다.
 - `username`은 기존 유일 제약을 그대로 둔다. 아이디 비교는 지금처럼 그대로(대소문자 구분), 이메일 비교는 소문자로 한다.
 - 비활성화는 행을 지우지 않고 `deactivated_at`을 채운다 (수업 작성자 참조 보존).
-- 이 테이블들은 서비스 롤 키로만 접근하므로 RLS 정책을 두지 않는다 (기존 방식과 같음).
+- 이 테이블들은 RLS를 켜고 정책은 두지 않는다 — 서비스 롤(service_role)만 접근한다 (기존 방식과 같음).
 
 ## 3. 서버 구조
 

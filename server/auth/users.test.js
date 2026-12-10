@@ -16,6 +16,7 @@ describe('roleAtLeast', () => {
     ['member', 'teacher', false],
     ['teacher', 'master', false],
     ['unknown', 'member', false],
+    ['master', 'admin', false],
   ])('%s >= %s → %s', (role, min, expected) => {
     expect(roleAtLeast(role, min)).toBe(expected)
   })
@@ -46,6 +47,12 @@ describe('createUser / verifyLogin', () => {
     const { users } = setup()
     await users.createUser({ email: 'kim@example.com', password: 'password-1' })
     expect((await users.verifyLogin('KIM@example.com', 'password-1'))?.email).toBe('kim@example.com')
+  })
+
+  it('이메일로 못 찾으면 @가 든 옛 아이디로 찾는다', async () => {
+    const { users } = setup()
+    await users.createUser({ username: 'old@name', password: 'password-1' })
+    expect((await users.verifyLogin('old@name', 'password-1'))?.username).toBe('old@name')
   })
 
   it('비밀번호가 틀리면 null', async () => {

@@ -11,7 +11,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function roleAtLeast(role, minRole) {
   const rank = ROLES.indexOf(role)
-  return rank >= 0 && rank >= ROLES.indexOf(minRole)
+  const minRank = ROLES.indexOf(minRole)
+  return rank >= 0 && minRank >= 0 && rank >= minRank
 }
 
 export function isValidEmail(value) {
@@ -36,7 +37,9 @@ export function publicUser(user) {
 export function createUserService(db) {
   async function findByLogin(login) {
     const value = login.trim()
-    return value.includes('@') ? db.findUserByEmail(normalizeEmail(value)) : db.findUserByUsername(value)
+    if (!value.includes('@')) return db.findUserByUsername(value)
+    // 예전에 만든 아이디에 @가 들어 있을 수 있어, 이메일로 못 찾으면 아이디로도 찾는다.
+    return (await db.findUserByEmail(normalizeEmail(value))) ?? db.findUserByUsername(value)
   }
 
   async function createUser({ username, email, displayName, password, role = 'teacher' }) {

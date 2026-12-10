@@ -92,6 +92,24 @@ describe('deleteSession / deleteUserSessions', () => {
   })
 })
 
+describe('조회 중 무효화', () => {
+  it('DB를 읽는 동안 세션이 지워지면 그 결과를 캐시하지 않는다', async () => {
+    const { db, sessions, user } = await setup()
+    const { token } = await sessions.createSession(user.id)
+    const original = db.getUserById.bind(db)
+    let release
+    const gate = new Promise(resolve => { release = resolve })
+    db.getUserById = async id => { await gate; return original(id) }
+    const pending = sessions.getSessionUser(token)
+    await Promise.resolve()
+    await sessions.deleteUserSessions(user.id)
+    release()
+    await pending
+    db.getUserById = original
+    expect(await sessions.getSessionUser(token)).toBeNull()
+  })
+})
+
 describe('pruneExpired', () => {
   it('만료된 세션만 DB에서 지운다', async () => {
     const { db, sessions, user, clock } = await setup()

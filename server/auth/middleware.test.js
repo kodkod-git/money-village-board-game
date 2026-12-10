@@ -48,6 +48,10 @@ describe('loadSession', () => {
 })
 
 describe('requireRole', () => {
+  it('모르는 역할이면 만들 때 오류', () => {
+    expect(() => requireRole('admin')).toThrow()
+  })
+
   it('비로그인이면 401 AUTH_REQUIRED', () => {
     const res = mockRes()
     requireRole('teacher')({ user: null }, res, vi.fn())
