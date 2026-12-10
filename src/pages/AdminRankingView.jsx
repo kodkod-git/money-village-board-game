@@ -5,6 +5,7 @@ import AdminEmptyState from '../components/admin/AdminEmptyState'
 import RankingPodium from '../components/RankingPodium'
 import RankingTable from '../components/RankingTable'
 import useIsAdminMobile from '../hooks/useIsAdminMobile'
+import { adminFetch } from '../utils/adminAuth'
 import { toAdminPlayer, toAdminPrices } from '../utils/adminPlayerAdapters'
 import { JOB_LABELS, hasRealEstate } from '../constants/gameData'
 import styles from './AdminRankingView.module.css'
@@ -65,7 +66,7 @@ export default function AdminRankingView({ classId, classDisplayName, onGoToTeam
     const params = new URLSearchParams({ classId })
     if (category !== 'totalAssets') params.set('category', category)
 
-    fetch(`/api/rankings?${params.toString()}`)
+    adminFetch(`/api/rankings?${params.toString()}`)
       .then(r => { if (!r.ok) throw new Error(); return r.json() })
       .then(data => { setRows(data); setLoading(false) })
       .catch(() => { setError('불러오는 중 오류가 발생했습니다.'); setLoading(false) })

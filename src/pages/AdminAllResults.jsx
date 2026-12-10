@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { adminFetch } from '../utils/adminAuth'
 import AdminEmptyState from '../components/admin/AdminEmptyState'
 import TypeDistribution from '../components/admin/TypeDistribution'
 import dashboardStyles from './AdminDashboard.module.css'
@@ -114,7 +115,7 @@ export default function AdminAllResults() {
   const [activeTab, setActiveTab] = useState('chart')
 
   useEffect(() => {
-    fetch('/api/rankings?includeOfficial=1')
+    adminFetch('/api/rankings?includeOfficial=1')
       .then(r => { if (!r.ok) throw new Error(); return r.json() })
       .then(setRows)
       .catch(() => setError(true))

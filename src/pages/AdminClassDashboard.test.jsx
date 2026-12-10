@@ -154,7 +154,9 @@ describe('AdminClassDashboard', () => {
     renderDashboard()
     await screen.findByText('홍길동')
     await userEvent.click(screen.getByRole('button', { name: '유형 분포 뷰' }))
-    expect(global.fetch).toHaveBeenCalledWith('/api/rankings?classId=class-1')
+    expect(global.fetch).toHaveBeenCalledWith('/api/rankings?classId=class-1', expect.objectContaining({
+      headers: expect.objectContaining({ Authorization: expect.stringMatching(/^Bearer /) }),
+    }))
     expect(await screen.findByRole('img', { name: '유형 분포: Blue Group 1명, Orange Group 0명, Red Group 0명, Green Group 0명' })).toBeInTheDocument()
     expect(screen.getByText(/수업 1명/)).toBeInTheDocument()
     expect(within(screen.getByRole('group', { name: '유형 사분면' })).getByText('결과학생')).toBeInTheDocument()

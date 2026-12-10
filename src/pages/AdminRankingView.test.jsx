@@ -94,6 +94,15 @@ describe('AdminRankingView', () => {
     await userEvent.type(screen.getByPlaceholderText('이름 또는 팀 검색...'), '없는이름')
     expect(await screen.findByText('검색 결과가 없습니다.')).toBeInTheDocument()
   })
+
+  it('랭킹을 관리자 토큰과 함께 요청한다 (실명 조회)', async () => {
+    mockViewport(1280)
+    renderView()
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/api\/rankings\?/),
+      expect.objectContaining({ headers: expect.objectContaining({ Authorization: expect.stringMatching(/^Bearer /) }) }),
+    ))
+  })
 })
 
 describe('AdminRankingView PC 검색', () => {

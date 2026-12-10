@@ -78,7 +78,7 @@ export default function AdminClassDashboard({ classId, initialName, kind = 'clas
     if (visibleTab !== 'chart') return
     let cancelled = false
     setResultsError(false)
-    fetch(`/api/rankings?classId=${encodeURIComponent(classId)}`)
+    adminFetch(`/api/rankings?classId=${encodeURIComponent(classId)}`)
       .then(r => { if (!r.ok) throw new Error(); return r.json() })
       .then(data => { if (!cancelled) setResults(data) })
       .catch(() => { if (!cancelled) setResultsError(true) })
