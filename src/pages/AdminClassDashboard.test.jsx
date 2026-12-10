@@ -257,6 +257,17 @@ describe('AdminClassDashboard', () => {
     expect(screen.queryByText('방 만들기')).not.toBeInTheDocument()
   })
 
+  it('미배정 수업(unassigned)에는 수업 QR 버튼을 보여주지 않는다', async () => {
+    render(
+      <SocketProvider>
+        <AdminClassDashboard classId="unassigned" initialName="미배정 수업" />
+      </SocketProvider>
+    )
+    await screen.findByText('홍길동')
+    expect(screen.queryByRole('button', { name: 'QR 코드' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '만족도 조사' })).toBeInTheDocument()
+  })
+
   it('방 만들기 카드 클릭 시 현재 classId로 방을 생성하고 목록을 새로고침한다', async () => {
     renderDashboard()
     await screen.findByText('홍길동')

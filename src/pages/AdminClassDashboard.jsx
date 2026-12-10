@@ -243,7 +243,7 @@ export default function AdminClassDashboard({ classId, initialName, kind = 'clas
             <AdminOverflowMenu
               label="수업 메뉴"
               items={[
-                { key: 'qr', label: 'QR 코드', onSelect: () => setShowQr(true) },
+                ...(classId !== 'unassigned' ? [{ key: 'qr', label: 'QR 코드', onSelect: () => setShowQr(true) }] : []),
                 { key: 'survey', label: '만족도 조사', onSelect: () => setShowSurveyQr(true) },
                 { key: 'delete-all', label: '전체 삭제', danger: true, disabled: rooms.length === 0, onSelect: () => setConfirmDeleteAll(true) },
               ]}
@@ -278,7 +278,9 @@ export default function AdminClassDashboard({ classId, initialName, kind = 'clas
               ))}
             </div>
             <button className={styles.qrBtn} onClick={() => setShowSurveyQr(true)} type="button">만족도 조사</button>
-            <button className={styles.qrBtn} onClick={() => setShowQr(true)} type="button">QR 코드</button>
+            {classId !== 'unassigned' && (
+              <button className={styles.qrBtn} onClick={() => setShowQr(true)} type="button">QR 코드</button>
+            )}
             <button
               className={styles.deleteAllBtn}
               onClick={() => setConfirmDeleteAll(true)}
