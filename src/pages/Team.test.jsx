@@ -431,9 +431,11 @@ describe('Team readOnly mode', () => {
   })
 
   it('does not fetch live room data', () => {
-    vi.stubGlobal('fetch', vi.fn())
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403, json: () => Promise.resolve({}) }))
     renderReadOnlyTeam()
-    expect(fetch).not.toHaveBeenCalled()
+    // QR 주소(/join-link)만 서버에서 받아 온다. 방 정보는 가져오지 않는다.
+    const urls = fetch.mock.calls.map(([url]) => url)
+    expect(urls.filter(url => !String(url).endsWith('/join-link'))).toEqual([])
   })
 
   it('shows the QR card in readOnly mode', () => {
@@ -442,6 +444,10 @@ describe('Team readOnly mode', () => {
   })
 
   it('renders the QR preview as an in-browser data image', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true, status: 200,
+      json: () => Promise.resolve({ url: 'http://localhost/join?code=ZZ9999&t=c1.1.sig', expiresAt: null }),
+    }))
     renderReadOnlyTeam()
 
     const qrImage = screen.getByAltText('QR 코드')
