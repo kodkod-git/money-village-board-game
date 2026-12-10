@@ -65,8 +65,8 @@ export const LOGIN_TOO_MANY = '로그인 시도가 너무 많습니다. 잠시 �
 // 10분 창에 실패 `limit`회까지. 성공 응답(<400)은 세지 않는다. 메모리 저장(서버 1대 전제).
 // key: 무엇별로 셀지.
 //   'ip'          IP별
-//   'ip+username' IP + 소문자 아이디별 (본문의 username)
-//   'admin'       로그인한 관리자 계정별 (req.admin.adminId, requireAdmin 뒤에 둘 것. 없으면 IP)
+//   'ip+login'    IP + 소문자 로그인값별 (본문의 login)
+//   'user'        로그인한 계정별 (req.user.id, 세션 로드 뒤에 둘 것. 없으면 IP)
 export function createLimiter({ key = 'ip', limit = DEFAULT_LIMIT, message = TOO_MANY } = {}) {
   return rateLimit({
     windowMs: LIMIT_WINDOW_MS,
@@ -77,11 +77,11 @@ export function createLimiter({ key = 'ip', limit = DEFAULT_LIMIT, message = TOO
     message: { error: message },
     keyGenerator: req => {
       const ip = ipKeyGenerator(req.ip ?? '')
-      if (key === 'ip+username') {
-        const username = String(req.body?.username ?? '').trim().toLowerCase()
-        return `${ip}|${username}`
+      if (key === 'ip+login') {
+        const login = String(req.body?.login ?? '').trim().toLowerCase()
+        return `${ip}|${login}`
       }
-      if (key === 'admin' && req.admin?.adminId != null) return `admin:${req.admin.adminId}`
+      if (key === 'user' && req.user?.id != null) return `user:${req.user.id}`
       return ip
     },
   })
