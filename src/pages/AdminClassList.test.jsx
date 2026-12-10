@@ -2,7 +2,6 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import AdminClassList from './AdminClassList'
-import { setAdminSession, clearAdminSession } from '../utils/adminAuth'
 import { mockViewport, restoreViewport } from '../test-utils/mockViewport'
 
 const CLASSES = [
@@ -12,11 +11,9 @@ const CLASSES = [
 ]
 
 beforeEach(() => {
-  setAdminSession('test-token', { username: 'admin', isSuper: true })
   global.fetch = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(CLASSES) })
 })
 
-afterEach(() => clearAdminSession())
 
 describe('AdminClassList', () => {
   it('제목은 게임 목록이다', () => {

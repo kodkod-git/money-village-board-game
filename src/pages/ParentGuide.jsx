@@ -5,7 +5,6 @@ import { buildParentGuide, formatManwon } from '../utils/parentGuide'
 import { hasRealEstate } from '../constants/gameData'
 import useBodyClass from '../hooks/useBodyClass'
 import styles from './ParentGuide.module.css'
-import { fetchWithAdminIfAvailable } from '../utils/adminAuth'
 
 // 학부모 "수업 결과 안내서" — example/머니빌리지_학부모안내문_6판_*.pdf와 같은 A4 한 장.
 // 관리자 "게임 분석" 테이블에서 학생별로 연다(?player=플레이어 uuid).
@@ -37,7 +36,7 @@ function SectionTitle({ number, title, subtitle }) {
 }
 
 function fetchJson(url) {
-  return fetchWithAdminIfAvailable(url).then(r => { if (!r.ok) throw new Error(); return r.json() })
+  return fetch(url).then(r => { if (!r.ok) throw new Error(); return r.json() })
 }
 
 export default function ParentGuide() {

@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react'
-import { getAdminToken, getAdminProfile, setAdminSession, clearAdminSession } from '../utils/adminAuth'
-import AdminLogin from './AdminLogin'
+import { useState, useEffect, useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth, isStaffRole } from '../auth/AuthProvider'
 import AdminClassList from './AdminClassList'
 import AdminClassDashboard from './AdminClassDashboard'
 import AdminRankingView from './AdminRankingView'
@@ -17,8 +17,19 @@ import styles from './AdminDashboard.module.css'
 const DESKTOP_ONLY_SECTIONS = ['responses', 'all-results', 'efti-record']
 
 export default function AdminDashboard() {
-  const [token, setToken] = useState(() => getAdminToken())
-  const [profile, setProfile] = useState(() => getAdminProfile())
+  const { user, loading, logout, refresh } = useAuth()
+  const navigate = useNavigate()
+  // 기존 하위 화면들이 쓰던 profile 모양(username, isSuper)을 유지한다.
+  const profile = useMemo(() => (user && isStaffRole(user.role)
+    ? {
+        id: user.id,
+        username: user.username ?? user.email,
+        email: user.email,
+        displayName: user.displayName,
+        role: user.role,
+        isSuper: user.role === 'master',
+      }
+    : null), [user])
   const [selectedClass, setSelectedClass] = useState(null)
   const [section, setSection] = useState('classes')
   // EFTI 성향기록 입력 중 저장하지 않은 내용이 있으면 메뉴를 옮기기 전에 묻는다.
@@ -31,22 +42,19 @@ export default function AdminDashboard() {
   // 로그인 화면은 다른 페이지들과 동일하게 폰 프레임 카드 안에 보여주고,
   // 로그인 이후(수업 목록/수업 대시보드)에만 화면 전체를 쓰는 관리자 모드로 전환한다.
   useEffect(() => {
-    document.body.classList.toggle('admin-mode', Boolean(token && profile))
+    document.body.classList.toggle('admin-mode', Boolean(profile))
     return () => document.body.classList.remove('admin-mode')
-  }, [token, profile])
+  }, [profile])
 
-  function handleLogin(newToken, newProfile) {
-    setAdminSession(newToken, newProfile)
-    setToken(newToken)
-    setProfile(newProfile)
-  }
+  // 로그인이 없거나 풀리면 로그인 화면으로 보낸다.
+  useEffect(() => {
+    if (!loading && !user) navigate('/login?next=%2Fadmin', { replace: true })
+  }, [loading, user, navigate])
 
-  function handleLogout() {
-    clearAdminSession()
-    setToken(null)
-    setProfile(null)
+  async function handleLogout() {
     setSelectedClass(null)
     setSection('classes')
+    await logout()
   }
 
   function handleSelectClass(cls) {
@@ -64,7 +72,19 @@ export default function AdminDashboard() {
     setSection(key)
   }
 
-  if (!token || !profile) return <AdminLogin onLogin={handleLogin} />
+  if (loading || !user) return null
+  if (!profile) {
+    return (
+      <div className={styles.noPermission}>
+        <h1>교사 권한이 필요합니다</h1>
+        <p>관리자 화면은 교사 계정만 쓸 수 있어요. 권한이 필요하면 마스터 관리자에게 요청해주세요.</p>
+        <div className={styles.noPermissionActions}>
+          <button type="button" onClick={() => navigate('/')}>홈으로</button>
+          <button type="button" onClick={handleLogout}>로그아웃</button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <AdminShell
@@ -112,7 +132,7 @@ export default function AdminDashboard() {
           }}
         />
       )}
-      {section === 'settings' && <AdminSettings profile={profile} onLogout={handleLogout} />}
+      {section === 'settings' && <AdminSettings profile={profile} onLogout={handleLogout} onAccountChanged={refresh} />}
     </AdminShell>
   )
 }

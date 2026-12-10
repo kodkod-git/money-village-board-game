@@ -87,17 +87,16 @@ function ResultsTable({ rows }) {
               <td className={tableStyles.td}>{formatWon(row.realEstateValue)}</td>
               <td className={tableStyles.td}>{formatWon(row.stockValue)}</td>
               <td className={`${tableStyles.td} ${tableStyles.totalAssets}`}>{formatWon(row.totalAssets)}</td>
-              {/* 새 탭이 관리자 로그인(sessionStorage)을 이어받아 실명 보고서를 보도록 opener를 유지한다 (같은 사이트 페이지라 opener 위험 없음). */}
               <td className={tableStyles.td}>
                 {row.sessionId && row.playerUuid ? (
-                  <a className={styles.reportLink} href={reportPath(row)} target="_blank" rel="opener">
+                  <a className={styles.reportLink} href={reportPath(row)} target="_blank" rel="noopener noreferrer">
                     보고서
                   </a>
                 ) : '-'}
               </td>
               <td className={tableStyles.td}>
                 {row.sessionId && row.playerUuid ? (
-                  <a className={styles.reportLink} href={guidePath(row)} target="_blank" rel="opener">
+                  <a className={styles.reportLink} href={guidePath(row)} target="_blank" rel="noopener noreferrer">
                     안내서
                   </a>
                 ) : '-'}

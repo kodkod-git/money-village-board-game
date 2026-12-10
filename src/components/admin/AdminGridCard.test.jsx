@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import AdminGridCard from './AdminGridCard'
-import { setAdminSession, clearAdminSession } from '../../utils/adminAuth'
 
 const PRICES = {
   stocks: { semiconductor: 2000, finance: 2000, industrial: 2000, auto: 2000, bio: 2000, content: 2000 },
@@ -20,11 +19,9 @@ function makeRoom(overrides = {}) {
 }
 
 beforeEach(() => {
-  setAdminSession('test-token', { username: 'admin', isSuper: true })
 })
 
 afterEach(() => {
-  clearAdminSession()
 })
 
 describe('AdminGridCard', () => {
@@ -159,7 +156,8 @@ describe('AdminGridCard', () => {
         '/api/admin/rooms/AB1234/prices',
         expect.objectContaining({
           method: 'PATCH',
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
+          credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(PRICES),
         })
       )

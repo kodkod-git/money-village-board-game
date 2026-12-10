@@ -2,7 +2,6 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import AdminClassDashboard from './AdminClassDashboard'
-import { setAdminSession, clearAdminSession } from '../utils/adminAuth'
 import { SocketProvider } from '../contexts/SocketContext'
 import Toaster from '../components/Toaster'
 import { _resetToasts } from '../utils/toast'
@@ -38,7 +37,6 @@ const ROOMS = [{
 }]
 
 beforeEach(() => {
-  setAdminSession('test-token', { username: 'admin', isSuper: true })
   global.fetch = vi.fn((url, options) => {
     if (options?.method === 'PATCH') {
       return Promise.resolve({ ok: true, json: () => Promise.resolve({ id: 'class-1', name: '새이름' }) })
@@ -49,7 +47,6 @@ beforeEach(() => {
 
 afterEach(() => {
   document.body.classList.remove('admin-mode')
-  clearAdminSession()
   _resetToasts()
 })
 
@@ -68,7 +65,7 @@ describe('AdminClassDashboard', () => {
     expect(await screen.findByText('홍길동')).toBeInTheDocument()
     expect(global.fetch).toHaveBeenCalledWith(
       '/api/admin/rooms?classId=class-1',
-      expect.objectContaining({ headers: expect.objectContaining({ Authorization: 'Bearer test-token' }) })
+      expect.objectContaining({ credentials: 'same-origin' })
     )
   })
 
@@ -109,7 +106,8 @@ describe('AdminClassDashboard', () => {
       '/api/admin/classes/class-1',
       expect.objectContaining({
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: '새이름' }),
       })
     )
@@ -155,7 +153,7 @@ describe('AdminClassDashboard', () => {
     await screen.findByText('홍길동')
     await userEvent.click(screen.getByRole('button', { name: '유형 분포 뷰' }))
     expect(global.fetch).toHaveBeenCalledWith('/api/rankings?classId=class-1', expect.objectContaining({
-      headers: expect.objectContaining({ Authorization: expect.stringMatching(/^Bearer /) }),
+      credentials: 'same-origin',
     }))
     expect(await screen.findByRole('img', { name: '유형 분포: Blue Group 1명, Orange Group 0명, Red Group 0명, Green Group 0명' })).toBeInTheDocument()
     expect(screen.getByText(/수업 1명/)).toBeInTheDocument()
@@ -276,7 +274,8 @@ describe('AdminClassDashboard', () => {
       '/api/admin/rooms',
       expect.objectContaining({
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ classId: 'class-1' }),
       })
     )
@@ -338,7 +337,7 @@ describe('AdminClassDashboard', () => {
       '/api/admin/classes/class-1/submit-pending',
       expect.objectContaining({
         method: 'POST',
-        headers: expect.objectContaining({ Authorization: 'Bearer test-token' }),
+        credentials: 'same-origin',
       })
     )
     expect(global.fetch).toHaveBeenCalledWith('/api/admin/rooms?classId=class-1', expect.anything())
@@ -401,7 +400,7 @@ describe('AdminClassDashboard', () => {
       '/api/admin/classes/class-1/submit-pending',
       expect.objectContaining({
         method: 'POST',
-        headers: expect.objectContaining({ Authorization: 'Bearer test-token' }),
+        credentials: 'same-origin',
       })
     )
   })

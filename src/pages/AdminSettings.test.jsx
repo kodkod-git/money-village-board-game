@@ -2,16 +2,13 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import AdminSettings from './AdminSettings'
-import { setAdminSession, clearAdminSession } from '../utils/adminAuth'
 
 const TEACHER = { username: 'kim', isSuper: false }
 const MASTER = { username: 'admin', isSuper: true }
 
 beforeEach(() => {
-  setAdminSession('tok', TEACHER)
   global.fetch = vi.fn()
 })
-afterEach(() => clearAdminSession())
 
 describe('AdminSettings', () => {
   it('교사에게는 계정 만들기 폼이 보이지 않는다', () => {
@@ -35,7 +32,7 @@ describe('AdminSettings', () => {
     expect(global.fetch).toHaveBeenCalledWith('/api/admin/me/password', expect.objectContaining({
       method: 'PUT',
       body: JSON.stringify({ currentPassword: 'old-password', newPassword: 'new-password-1' }),
-      headers: expect.objectContaining({ Authorization: 'Bearer tok' }),
+      credentials: 'same-origin',
     }))
     expect(await screen.findByText('비밀번호를 바꿨습니다')).toBeInTheDocument()
   })
@@ -50,7 +47,6 @@ describe('AdminSettings', () => {
   })
 
   it('마스터가 계정을 만들면 완료 문구를 보여주고 입력을 비운다', async () => {
-    setAdminSession('tok', MASTER)
     global.fetch.mockResolvedValue({ ok: true, status: 201, json: () => Promise.resolve({ id: 'n1', username: 'lee' }) })
     render(<AdminSettings profile={MASTER} onLogout={vi.fn()} />)
     await userEvent.type(screen.getByLabelText('새 계정 아이디'), 'lee')

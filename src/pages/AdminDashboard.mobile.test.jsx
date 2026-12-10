@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import AdminDashboard from './AdminDashboard'
-import { setAdminSession, clearAdminSession } from '../utils/adminAuth'
+import { TestAuthProvider } from '../auth/AuthProvider'
 import { SocketProvider } from '../contexts/SocketContext'
 import { mockViewport, restoreViewport } from '../test-utils/mockViewport'
 
@@ -13,18 +13,22 @@ vi.mock('socket.io-client', () => {
 })
 vi.mock('./AdminResponseAnalytics', () => ({ default: () => <div>테스트 분석 본문</div> }))
 
-function renderDashboard() {
-  return render(<SocketProvider><MemoryRouter><AdminDashboard /></MemoryRouter></SocketProvider>)
+const MASTER = { id: 'm1', username: 'admin', email: null, displayName: null, role: 'master' }
+
+function renderDashboard(user = MASTER) {
+  return render(
+    <TestAuthProvider user={user}>
+      <SocketProvider><MemoryRouter initialEntries={['/admin']}><AdminDashboard /></MemoryRouter></SocketProvider>
+    </TestAuthProvider>
+  )
 }
 
 beforeEach(() => {
-  setAdminSession('t1', { username: 'admin', isSuper: true })
   global.fetch = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve([]) })
 })
 
 afterEach(() => {
   restoreViewport()
-  clearAdminSession()
   document.body.classList.remove('admin-mode')
 })
 

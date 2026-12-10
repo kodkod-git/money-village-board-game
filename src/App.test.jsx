@@ -3,9 +3,10 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import App from './App'
 import { HERO } from './features/homepage/content/main'
+import { TestAuthProvider } from './auth/AuthProvider'
 
 function renderAt(path) {
-  return render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
+  return render(<TestAuthProvider user={null}><MemoryRouter initialEntries={[path]}><App /></MemoryRouter></TestAuthProvider>)
 }
 
 describe('App routing', () => {
@@ -49,7 +50,7 @@ describe('App routing', () => {
     expect(await screen.findByPlaceholderText('예) 홍길동')).toBeInTheDocument()
   })
 
-  it('/admin 에서 로그인하지 않은 상태면 로그인 화면을 렌더링한다', async () => {
+  it('/admin 에서 로그인하지 않은 상태면 /login 화면으로 보낸다', async () => {
     renderAt('/admin')
     expect(await screen.findByRole('button', { name: '로그인하기' }, { timeout: 5000 })).toBeInTheDocument()
   })

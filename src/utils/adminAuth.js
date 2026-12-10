@@ -1,37 +1,9 @@
-const TOKEN_KEY = 'admin_token'
-const PROFILE_KEY = 'admin_profile'
+import { AUTH_EXPIRED_EVENT } from '../auth/AuthProvider'
 
-export function getAdminToken() {
-  return sessionStorage.getItem(TOKEN_KEY)
-}
-
-export function getAdminProfile() {
-  const raw = sessionStorage.getItem(PROFILE_KEY)
-  return raw ? JSON.parse(raw) : null
-}
-
-export function setAdminSession(token, profile) {
-  sessionStorage.setItem(TOKEN_KEY, token)
-  sessionStorage.setItem(PROFILE_KEY, JSON.stringify(profile))
-}
-
-export function clearAdminSession() {
-  sessionStorage.removeItem(TOKEN_KEY)
-  sessionStorage.removeItem(PROFILE_KEY)
-}
-
-export function adminFetch(url, options = {}) {
-  const token = getAdminToken()
-  return fetch(url, {
-    ...options,
-    headers: {
-      ...options.headers,
-      Authorization: `Bearer ${token}`,
-    },
-  })
-}
-
-// 관리자 토큰이 있으면 실명 응답을 받도록 붙이고, 없으면(학생 기기) 일반 fetch로 마스킹 응답을 받는다.
-export function fetchWithAdminIfAvailable(url, options = {}) {
-  return getAdminToken() ? adminFetch(url, options) : fetch(url, options)
+// 관리자 API 호출. 로그인은 HttpOnly 쿠키로 유지되므로 쿠키만 보낸다.
+// 401(로그인 풀림)이면 AuthProvider가 로그아웃 상태로 바꾸도록 알린다.
+export async function adminFetch(url, options = {}) {
+  const res = await fetch(url, { credentials: 'same-origin', ...options })
+  if (res.status === 401) window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT))
+  return res
 }

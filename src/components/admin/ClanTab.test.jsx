@@ -4,7 +4,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import ClanTab from './ClanTab'
 import Toaster from '../Toaster'
 import { _resetToasts } from '../../utils/toast'
-import { setAdminSession, clearAdminSession } from '../../utils/adminAuth'
 import { io } from 'socket.io-client'
 import { SocketProvider } from '../../contexts/SocketContext'
 import { CLAN_MEMBER_DRAG_TYPE } from '../../constants/clan'
@@ -22,7 +21,6 @@ const VIEW = {
 let assignOk
 beforeEach(() => {
   assignOk = true
-  setAdminSession('test-token', { username: 'admin', isSuper: true })
   global.fetch = vi.fn((url, options = {}) => {
     if (url.endsWith('/clans/assign')) {
       return Promise.resolve({ ok: assignOk, json: () => Promise.resolve(assignOk ? { ok: true } : { error: '참여자를 찾을 수 없어요' }) })
@@ -35,7 +33,6 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  clearAdminSession()
   _resetToasts()
 })
 

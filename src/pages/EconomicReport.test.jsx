@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import EconomicReport from './EconomicReport'
-import { setAdminSession, clearAdminSession } from '../utils/adminAuth'
 
 const ME = {
   name: '홍길동', playerUuid: 'me', job: 'a', cash: 50000, stockValue: 30000, realEstateValue: 20000, totalAssets: 110000,
@@ -47,18 +46,6 @@ beforeEach(() => {
 })
 
 describe('EconomicReport', () => {
-  it('관리자 로그인 상태면 결과 요청에 Authorization 헤더를 붙인다', async () => {
-    setAdminSession('tok-1', { id: 1 })
-    try {
-      renderReport()
-      await screen.findByText('홍길동님은 몇 살인가요?')
-      const call = global.fetch.mock.calls.find(([u]) => u === '/api/results/session-1')
-      expect(call[1].headers.Authorization).toBe('Bearer tok-1')
-    } finally {
-      clearAdminSession()
-    }
-  })
-
   it('나이를 입력하기 전에는 보고서 보기 버튼이 비활성화된다', async () => {
     renderReport()
     expect(await screen.findByText('홍길동님은 몇 살인가요?')).toBeInTheDocument()

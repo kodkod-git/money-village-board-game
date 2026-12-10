@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import AdminClassDashboard from './AdminClassDashboard'
-import { setAdminSession, clearAdminSession } from '../utils/adminAuth'
 import { SocketProvider } from '../contexts/SocketContext'
 import { mockViewport, restoreViewport } from '../test-utils/mockViewport'
 
@@ -35,13 +34,11 @@ function renderDashboard() {
 }
 
 beforeEach(() => {
-  setAdminSession('test-token', { username: 'admin', isSuper: true })
   global.fetch = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(ROOMS) })
 })
 
 afterEach(() => {
   restoreViewport()
-  clearAdminSession()
 })
 
 describe('AdminClassDashboard 모바일', () => {

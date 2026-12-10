@@ -41,7 +41,7 @@ describe('AdminAllResults', () => {
     await screen.findByText('블루')
     await userEvent.click(screen.getByRole('tab', { name: '테이블 뷰' }))
     expect(fetch).toHaveBeenCalledWith('/api/rankings?includeOfficial=1', expect.objectContaining({
-      headers: expect.objectContaining({ Authorization: expect.stringMatching(/^Bearer /) }),
+      credentials: 'same-origin',
     }))
     const names = screen.getAllByRole('row').slice(1).map(tr => tr.querySelector('td').textContent)
     expect(names).toEqual(['오렌지서울중', '그린서울중', '레드서울중', '블루서울중'])
@@ -49,7 +49,7 @@ describe('AdminAllResults', () => {
     const links = screen.getAllByRole('link', { name: '보고서' })
     expect(links).toHaveLength(4)
     expect(links[3]).toHaveAttribute('href', '/result/session-블루/report?player=uuid-%EB%B8%94%EB%A3%A8')
-    expect(links[3]).toHaveAttribute('rel', 'opener')
+    expect(links[3]).toHaveAttribute('rel', 'noopener noreferrer')
     expect(links[0]).toHaveAttribute('target', '_blank')
   })
 
@@ -62,7 +62,7 @@ describe('AdminAllResults', () => {
     const links = screen.getAllByRole('link', { name: '안내서' })
     expect(links).toHaveLength(4)
     expect(links[3]).toHaveAttribute('href', '/result/session-블루/guide?player=uuid-%EB%B8%94%EB%A3%A8')
-    expect(links[3]).toHaveAttribute('rel', 'opener')
+    expect(links[3]).toHaveAttribute('rel', 'noopener noreferrer')
     expect(links[0]).toHaveAttribute('target', '_blank')
   })
 

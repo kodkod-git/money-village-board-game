@@ -1,13 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fetchSheet, saveSheet, deleteSheet, fetchResults, uploadFile, ApiError } from './api'
-import { setAdminSession, clearAdminSession } from '../../utils/adminAuth'
 
 const HEADER = { teacherName: 'kim', className: '햇살반', classTime: '토 10:00', completedOn: '2026-11-23' }
 const ok = body => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) })
 
 beforeEach(() => {
-  clearAdminSession()
-  setAdminSession('t1', { username: 'kim', isSuper: false })
   global.fetch = vi.fn(() => ok({}))
 })
 
@@ -16,7 +13,7 @@ describe('eftiRecord api', () => {
     await fetchSheet(HEADER)
     const [url, options] = global.fetch.mock.calls[0]
     expect(url).toBe('/api/admin/efti-record/sheet?teacher_name=kim&class_name=%ED%96%87%EC%82%B4%EB%B0%98&class_time=%ED%86%A0+10%3A00&completed_on=2026-11-23')
-    expect(options.headers.Authorization).toBe('Bearer t1')
+    expect(options.credentials).toBe('same-origin')
   })
 
   it('saveSheet는 PUT JSON', async () => {

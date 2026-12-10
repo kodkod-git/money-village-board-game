@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import AdminSpectateModal from './AdminSpectateModal'
-import { setAdminSession, clearAdminSession } from '../../utils/adminAuth'
 import { mockViewport, restoreViewport } from '../../test-utils/mockViewport'
 
 const PRICES = {
@@ -30,11 +29,9 @@ function makeRoom(code, name) {
 const ROOMS = [makeRoom('AB1234', '김민준'), makeRoom('CD5678', '이서연')]
 
 beforeEach(() => {
-  setAdminSession('test-token', { username: 'admin', isSuper: true })
   global.fetch = vi.fn().mockResolvedValue({ json: () => Promise.resolve({ players: [], prices: PRICES }) })
 })
 
-afterEach(() => clearAdminSession())
 
 describe('AdminSpectateModal', () => {
   it('does not render waiting cards for empty player slots', () => {
@@ -95,7 +92,8 @@ describe('AdminSpectateModal', () => {
       '/api/admin/rooms/AB1234/players/AB1234-p1',
       expect.objectContaining({
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ job: 'c' }),
       })
     )
@@ -300,7 +298,8 @@ it('제목을 바꾸고 blur하면 PATCH 요청을 보내고 onRoomChanged를 �
     '/api/admin/rooms/AB1234',
     expect.objectContaining({
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
+      credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title: 'TEAM A' }),
     })
   )
@@ -336,7 +335,8 @@ it('가격 설정 버튼 클릭 시 모달이 열리고, 확인하면 PATCH 요�
     '/api/admin/rooms/AB1234/prices',
     expect.objectContaining({
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
+      credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(PRICES),
     })
   )
@@ -534,7 +534,7 @@ describe('유형 보고서', () => {
     const registeredRoom = { ...makeRoom('AB1234', '김민준'), status: 'completed', registered: true, sessionId: 'session-1' }
     render(<AdminSpectateModal rooms={[registeredRoom]} initialIndex={0} onPlayerUpdate={vi.fn()} onClose={vi.fn()} onRoomChanged={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: '보고서' }))
-    expect(open).toHaveBeenCalledWith('/result/session-1/report?player=AB1234-p1', '_blank')
+    expect(open).toHaveBeenCalledWith('/result/session-1/report?player=AB1234-p1', '_blank', 'noopener')
     open.mockRestore()
   })
 

@@ -4,7 +4,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import AdminAddPlayerModal from './AdminAddPlayerModal'
 import { CHARACTERS } from '../../constants/characters'
-import { setAdminSession, clearAdminSession } from '../../utils/adminAuth'
 
 const PRICES = {
   stocks: { semiconductor: 2000, finance: 2000, industrial: 2000, auto: 2000, bio: 2000, content: 2000 },
@@ -12,10 +11,8 @@ const PRICES = {
 }
 
 beforeEach(() => {
-  setAdminSession('test-token', { username: 'admin', isSuper: true })
 })
 
-afterEach(() => clearAdminSession())
 
 // BackButton이 useNavigate를 쓰므로 라우터 안에서 렌더링한다.
 function renderModal(props = {}) {
@@ -89,7 +86,8 @@ describe('AdminAddPlayerModal', () => {
       '/api/admin/rooms/AB1234/players',
       expect.objectContaining({
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: '홍길동',
           character: CHARACTERS[0],

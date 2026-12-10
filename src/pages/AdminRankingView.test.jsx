@@ -100,7 +100,7 @@ describe('AdminRankingView', () => {
     renderView()
     await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
       expect.stringMatching(/^\/api\/rankings\?/),
-      expect.objectContaining({ headers: expect.objectContaining({ Authorization: expect.stringMatching(/^Bearer /) }) }),
+      expect.objectContaining({ credentials: 'same-origin' }),
     ))
   })
 })
