@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
+import HeaderAuth from './HeaderAuth'
 import styles from './HomeHeader.module.css'
 
 export default function HomeHeader({ navItems, cta }) {
@@ -75,6 +76,7 @@ export default function HomeHeader({ navItems, cta }) {
               ))}
             </ul>
           </nav>
+          <HeaderAuth onNavigate={closeMenu} />
           <Link to={cta.to} className={styles.ctaBtn} onClick={closeMenu}>
             {cta.label}
           </Link>

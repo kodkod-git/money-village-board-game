@@ -5,6 +5,7 @@ import { act } from 'react'
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import HomeHeader from './HomeHeader'
 import { NAV_ITEMS, HEADER_CTA } from '../content/common'
+import { TestAuthProvider } from '../../../auth/AuthProvider'
 
 function GoAbout() {
   const navigate = useNavigate()
@@ -18,10 +19,12 @@ function GoAbout() {
 
 function renderHeader(path = '/') {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <HomeHeader navItems={NAV_ITEMS} cta={HEADER_CTA} />
-      <GoAbout />
-    </MemoryRouter>
+    <TestAuthProvider user={null}>
+      <MemoryRouter initialEntries={[path]}>
+        <HomeHeader navItems={NAV_ITEMS} cta={HEADER_CTA} />
+        <GoAbout />
+      </MemoryRouter>
+    </TestAuthProvider>
   )
 }
 

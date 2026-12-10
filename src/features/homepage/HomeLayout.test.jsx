@@ -5,17 +5,20 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import HomeLayout from './HomeLayout'
+import { TestAuthProvider } from '../../auth/AuthProvider'
 
 function renderLayout(path = '/') {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route element={<HomeLayout />}>
-          <Route path="/" element={<p>메인 본문</p>} />
-          <Route path="/about" element={<p>소개 본문</p>} />
-        </Route>
-      </Routes>
-    </MemoryRouter>
+    <TestAuthProvider user={null}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route element={<HomeLayout />}>
+            <Route path="/" element={<p>메인 본문</p>} />
+            <Route path="/about" element={<p>소개 본문</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </TestAuthProvider>
   )
 }
 
