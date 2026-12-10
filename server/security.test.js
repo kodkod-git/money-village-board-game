@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
-import { maskName, maskRows, parseAllowedOrigins, isOriginAllowed, resolveJwtSecret } from './security.js'
+import { maskName, maskRows, parseAllowedOrigins, isOriginAllowed } from './security.js'
 
 describe('maskName', () => {
   it.each([
@@ -90,33 +90,5 @@ describe('isOriginAllowed', () => {
 
   it('잘못된 Origin 문자열은 거부한다', () => {
     expect(isOriginAllowed('not a url', allowed, 'app.up.railway.app')).toBe(false)
-  })
-})
-
-describe('resolveJwtSecret', () => {
-  const STRONG = 'x'.repeat(32)
-
-  it('운영 환경에서 값이 없으면 오류를 낸다', () => {
-    expect(() => resolveJwtSecret({ NODE_ENV: 'production' })).toThrow(/ADMIN_JWT_SECRET/)
-  })
-
-  it('운영 환경에서 32자 미만이면 오류를 낸다', () => {
-    expect(() => resolveJwtSecret({ NODE_ENV: 'production', ADMIN_JWT_SECRET: 'short' })).toThrow(/32/)
-  })
-
-  it('운영 환경에서 32자 이상이면 그 값을 쓴다', () => {
-    expect(resolveJwtSecret({ NODE_ENV: 'production', ADMIN_JWT_SECRET: STRONG })).toBe(STRONG)
-  })
-
-  it('운영 환경에서 공백만 40자인 값은 오류를 낸다', () => {
-    expect(() => resolveJwtSecret({ NODE_ENV: 'production', ADMIN_JWT_SECRET: ' '.repeat(40) })).toThrow(/32/)
-  })
-
-  it('개발 환경에서 값이 있으면 그 값을 쓴다', () => {
-    expect(resolveJwtSecret({ ADMIN_JWT_SECRET: 'mine' })).toBe('mine')
-  })
-
-  it('개발 환경에서 값이 없으면 개발용 기본값을 쓴다', () => {
-    expect(resolveJwtSecret({})).toBe('dev-secret-change-me')
   })
 })

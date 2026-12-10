@@ -39,24 +39,6 @@ export function isOriginAllowed(origin, allowed, host) {
   }
 }
 
-const DEV_JWT_SECRET = 'dev-secret-change-me'
-const MIN_SECRET_LENGTH = 32
-
-// 운영 환경에서는 충분히 긴 비밀키가 없으면 서버가 시작하지 않게 한다.
-export function resolveJwtSecret(env) {
-  const secret = env.ADMIN_JWT_SECRET
-  if (env.NODE_ENV === 'production') {
-    if (!secret) throw new Error('ADMIN_JWT_SECRET 환경변수가 없습니다')
-    if (secret.trim().length < MIN_SECRET_LENGTH) throw new Error(`ADMIN_JWT_SECRET은 ${MIN_SECRET_LENGTH}자 이상이어야 합니다`)
-    return secret
-  }
-  if (!secret) {
-    console.warn('[security] ADMIN_JWT_SECRET이 없어 개발용 기본값을 씁니다')
-    return DEV_JWT_SECRET
-  }
-  return secret
-}
-
 const LIMIT_WINDOW_MS = 10 * 60 * 1000
 const DEFAULT_LIMIT = 5
 const TOO_MANY = '시도가 너무 많습니다. 잠시 후 다시 시도해주세요'

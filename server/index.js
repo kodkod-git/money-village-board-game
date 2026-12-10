@@ -14,10 +14,14 @@ import { saveSynergyResult, getSynergyResult } from './synergy.js'
 import { renderSynergyThumbnail } from './synergyThumbnail.js'
 import { listSurveyResponses, SURVEY_TABLES } from './surveyResponses.js'
 import { parseSurveyEvent, saveSurveyEvent, listSurveyEvents, summarizeSurveyEvents } from './surveyEvents.js'
-import { createAdmin, verifyAdminPassword, seedMasterAdmin, updateAdminPassword } from './admins.js'
-import { signAdminToken, requireAdmin, optionalAdmin } from './adminAuth.js'
+import { supabase } from './supabase.js'
+import { createSupabaseAuthDb } from './auth/supabaseDb.js'
+import { createUserService } from './auth/users.js'
+import { createSessionStore } from './auth/sessions.js'
+import { createAuthMiddleware, requireRole, requireSameOrigin, isStaff } from './auth/middleware.js'
+import { createAuthRouter } from './auth/routes.js'
+import { createUserAdminRouter } from './auth/userAdminRoutes.js'
 import { parseAllowedOrigins, isOriginAllowed, maskRows, createLimiter, LOGIN_TOO_MANY } from './security.js'
-import { createAdminAccountRouter } from './adminAccountRoutes.js'
 import { createClass, listClassesForAdmin, hasClassAccess, updateClassName, deleteClass, getClassInfo, listOfficialContests, UNASSIGNED_CLASS } from './classes.js'
 import { resolveOfficialPlayer, getOfficialPlayer, normalizeRealName } from './officialPlayers.js'
 import { buildOfficialRankings } from './officialRanking.js'
@@ -39,6 +43,13 @@ const io = new Server(httpServer, {
   allowRequest: (req, callback) => callback(null, isOriginAllowed(req.headers.origin, allowedOrigins, req.headers.host)),
 })
 const PORT = process.env.PORT || 3001
+const authDb = createSupabaseAuthDb(supabase)
+const users = createUserService(authDb)
+const sessions = createSessionStore({ db: authDb, users })
+const { loadSession } = createAuthMiddleware({ sessions })
+// 기존 관리자 라우트(수업·방·EFTI·클랜·설문)는 이 이름을 그대로 쓴다: 교사 이상 + req.admin 호환.
+const requireAdmin = requireRole('teacher')
+const secureCookies = process.env.NODE_ENV === 'production'
 
 // Railway 프록시 뒤에서 req.ip가 실제 접속 IP가 되도록 한다 (로그인 시도 제한에 필요).
 app.set('trust proxy', 1)
@@ -57,6 +68,8 @@ app.use((req, res, next) => cors({
   origin: (origin, cb) => cb(null, isOriginAllowed(origin, allowedOrigins, req.headers.host)),
 })(req, res, next))
 app.use(express.json())
+app.use('/api', loadSession)
+app.use('/api', requireSameOrigin(allowedOrigins))
 
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static(path.join(__dirname, '../dist')))
@@ -137,7 +150,7 @@ app.get('/api/official-rankings', async (req, res) => {
     const rows = await getOfficialResultRows({ classId, boardCount: classId ? null : boardCount })
     const rankings = buildOfficialRankings(rows)
     // 관리자 토큰이 없으면 아이 실명 가운데를 가린다 (보안 0단계 0-6).
-    if (optionalAdmin(req)) return res.json({ contests, ...rankings })
+    if (isStaff(req)) return res.json({ contests, ...rankings })
     res.json({ contests, points: maskRows(rankings.points, 'realName'), bestAssets: maskRows(rankings.bestAssets, 'realName') })
   } catch (err) {
     console.error('official rankings error:', err)
@@ -320,7 +333,7 @@ app.get('/api/rankings', async (req, res) => {
       includeOfficial: req.query.includeOfficial === '1',
       boardCount: boardCount ? toBoardCount(boardCount) : null,
     })
-    res.json(optionalAdmin(req) ? rankings : maskRows(rankings, 'name'))
+    res.json(isStaff(req) ? rankings : maskRows(rankings, 'name'))
   } catch (err) {
     console.error('rankings error:', err)
     res.status(500).json({ error: 'Failed to fetch rankings' })
@@ -330,18 +343,18 @@ app.get('/api/rankings', async (req, res) => {
 // EFTI 성향기록지 입력·조회 (docs/superpowers/specs/2026-11-23-efti-record-page-design.md)
 app.use('/api/admin/efti-record', createEftiRecordRouter({ repo: eftiRecordRepo, xlsx: eftiRecordXlsx, requireAdmin }))
 
-app.use('/api/admin', createAdminAccountRouter({
-  admins: { verifyAdminPassword, createAdmin, updateAdminPassword },
-  requireAdmin,
-  signToken: signAdminToken,
-  // IP당 느슨한 상한(아이디를 바꿔 가며 시도하는 공격 대비) + IP·아이디별 5회
+app.use('/api/auth', createAuthRouter({
+  users,
+  sessions,
+  secureCookies,
+  // IP당 느슨한 상한(로그인값을 바꿔 가며 시도하는 공격 대비) + IP·로그인값별 5회
   loginLimiters: [
     createLimiter({ key: 'ip', limit: 30, message: LOGIN_TOO_MANY }),
-    createLimiter({ key: 'ip+username', message: LOGIN_TOO_MANY }),
+    createLimiter({ key: 'ip+login', message: LOGIN_TOO_MANY }),
   ],
-  accountLimiter: createLimiter({ key: 'ip' }),
-  passwordLimiter: createLimiter({ key: 'admin' }),
+  passwordLimiter: createLimiter({ key: 'user' }),
 }))
+app.use('/api/admin/users', createUserAdminRouter({ users, sessions, accountLimiter: createLimiter({ key: 'ip' }) }))
 
 app.get('/api/admin/classes', requireAdmin, async (req, res) => {
   try {
@@ -817,7 +830,7 @@ app.get('/api/results/:sessionId', async (req, res) => {
       boardCount: toBoardCount(session.classes?.board_count),
       stockPrices: session.stock_prices,
       realEstatePrices: session.real_estate_prices,
-      players: optionalAdmin(req) ? players : maskRows(players, 'name'),
+      players: isStaff(req) ? players : maskRows(players, 'name'),
     })
   } catch (err) {
     console.error('results error:', err)
@@ -936,7 +949,14 @@ io.on('connection', (socket) => {
   })
 })
 
-seedMasterAdmin()
+const SESSION_PRUNE_INTERVAL_MS = 6 * 60 * 60 * 1000
+function pruneSessions() {
+  sessions.pruneExpired().catch(err => console.error('Failed to prune sessions:', err))
+}
+pruneSessions()
+setInterval(pruneSessions, SESSION_PRUNE_INTERVAL_MS).unref()
+
+users.seedMaster()
   .catch(err => console.error('Failed to seed master admin:', err))
   .finally(() => {
     httpServer.listen(PORT, () => console.log(`Server running on port ${PORT}`))
