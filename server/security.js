@@ -1,3 +1,5 @@
+import { rateLimit, ipKeyGenerator } from 'express-rate-limit'
+
 // 보안 관련 순수 함수 모음 (docs/superpowers/specs/2026-12-10-security-gate-phase0-design.md)
 
 // 이름 가운데를 *로 가린다. 2자: 김*, 3자 이상: 첫 글자 + * + 끝 글자.
@@ -52,4 +54,27 @@ export function resolveJwtSecret(env) {
     return DEV_JWT_SECRET
   }
   return secret
+}
+
+const LIMIT_WINDOW_MS = 10 * 60 * 1000
+const LIMIT_MAX_FAILURES = 5
+const TOO_MANY = { error: '시도가 너무 많습니다. 잠시 후 다시 시도해주세요' }
+
+// 10분에 실패 5회까지. 성공 응답(<400)은 세지 않는다. 메모리 저장(서버 1대 전제).
+// byUsername: true면 IP + 아이디 조합으로 센다(로그인용).
+export function createLimiter({ byUsername = false } = {}) {
+  return rateLimit({
+    windowMs: LIMIT_WINDOW_MS,
+    limit: LIMIT_MAX_FAILURES,
+    skipSuccessfulRequests: true,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: TOO_MANY,
+    keyGenerator: req => {
+      const ip = ipKeyGenerator(req.ip ?? '')
+      if (!byUsername) return ip
+      const username = String(req.body?.username ?? '').trim().toLowerCase()
+      return `${ip}|${username}`
+    },
+  })
 }
