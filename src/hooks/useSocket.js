@@ -3,6 +3,13 @@ import { io } from 'socket.io-client'
 
 let sharedSocket = null
 
+// 소켓 신원은 연결할 때 쿠키로 정해진다. 로그인·로그아웃·입장권 발급 뒤 새 쿠키로 다시 연결한다.
+export function reconnectSharedSocket() {
+  if (!sharedSocket) return
+  sharedSocket.disconnect()
+  sharedSocket.connect()
+}
+
 export default function useSocket() {
   const [isConnected, setIsConnected] = useState(false)
   const socketRef = useRef(null)

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { reconnectSharedSocket } from '../hooks/useSocket'
 
 // 로그인은 HttpOnly 쿠키(mv_session)로 유지된다. 화면은 /api/auth/me로 상태만 알아 온다.
 export const AUTH_EXPIRED_EVENT = 'mv:auth-expired'
@@ -44,6 +45,7 @@ export function AuthProvider({ children }) {
       const data = await res.json().catch(() => null)
       if (!res.ok) return { ok: false, error: data?.error ?? '오류가 발생했습니다' }
       setUser(data.user)
+      reconnectSharedSocket()
       return { ok: true, user: data.user }
     } catch {
       return { ok: false, error: '서버에 연결하지 못했습니다' }
@@ -57,6 +59,7 @@ export function AuthProvider({ children }) {
       // 서버에 닿지 않아도 화면에서는 로그아웃한다.
     } finally {
       setUser(null)
+      reconnectSharedSocket()
     }
   }, [])
 
