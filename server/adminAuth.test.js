@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest'
+import jwt from 'jsonwebtoken'
 import { signAdminToken, requireAdmin, optionalAdmin } from './adminAuth.js'
+
+const TEST_SECRET = process.env.ADMIN_JWT_SECRET || 'dev-secret-change-me'
+function hs512Token() {
+  return jwt.sign({ adminId: 'a1', username: 'admin', isSuper: true }, TEST_SECRET, { algorithm: 'HS512' })
+}
 
 function mockReqRes(headerValue) {
   const req = { get: () => headerValue }
@@ -43,6 +49,22 @@ describe('signAdminToken / requireAdmin', () => {
 
     expect(res.statusCode).toBe(401)
     expect(next).not.toHaveBeenCalled()
+  })
+})
+
+describe('JWT 알고리즘 고정', () => {
+  it('같은 비밀키라도 HS512 토큰은 requireAdmin이 401로 거부한다', () => {
+    const { req, res } = mockReqRes(`Bearer ${hs512Token()}`)
+    const next = vi.fn()
+
+    requireAdmin(req, res, next)
+
+    expect(res.statusCode).toBe(401)
+    expect(next).not.toHaveBeenCalled()
+  })
+
+  it('HS512 토큰은 optionalAdmin이 null로 처리한다', () => {
+    expect(optionalAdmin({ get: () => `Bearer ${hs512Token()}` })).toBeNull()
   })
 })
 

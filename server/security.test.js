@@ -44,6 +44,10 @@ describe('parseAllowedOrigins', () => {
       .toEqual(['https://a.com', 'https://b.com'])
   })
 
+  it('대문자는 소문자로 바꾼다', () => {
+    expect(parseAllowedOrigins({ ALLOWED_ORIGINS: 'https://A.com' })).toEqual(['https://a.com'])
+  })
+
   it('값이 없으면 로컬 개발 주소만 돌려준다', () => {
     expect(parseAllowedOrigins({})).toEqual(['http://localhost:5173', 'http://localhost:3001'])
   })
@@ -72,6 +76,18 @@ describe('isOriginAllowed', () => {
     expect(isOriginAllowed('https://evil.com', allowed, 'app.up.railway.app')).toBe(false)
   })
 
+  it('대소문자를 구분하지 않고 비교한다', () => {
+    expect(isOriginAllowed('https://A.com', ['https://a.com'])).toBe(true)
+  })
+
+  it('Host를 접두사로 가진 다른 도메인은 거부한다', () => {
+    expect(isOriginAllowed('https://app.up.railway.app.evil.com', [], 'app.up.railway.app')).toBe(false)
+  })
+
+  it('userinfo(@)로 Host를 위장한 Origin은 거부한다', () => {
+    expect(isOriginAllowed('https://app.up.railway.app@evil.com', [], 'app.up.railway.app')).toBe(false)
+  })
+
   it('잘못된 Origin 문자열은 거부한다', () => {
     expect(isOriginAllowed('not a url', allowed, 'app.up.railway.app')).toBe(false)
   })
@@ -90,6 +106,14 @@ describe('resolveJwtSecret', () => {
 
   it('운영 환경에서 32자 이상이면 그 값을 쓴다', () => {
     expect(resolveJwtSecret({ NODE_ENV: 'production', ADMIN_JWT_SECRET: STRONG })).toBe(STRONG)
+  })
+
+  it('운영 환경에서 공백만 40자인 값은 오류를 낸다', () => {
+    expect(() => resolveJwtSecret({ NODE_ENV: 'production', ADMIN_JWT_SECRET: ' '.repeat(40) })).toThrow(/32/)
+  })
+
+  it('개발 환경에서 값이 있으면 그 값을 쓴다', () => {
+    expect(resolveJwtSecret({ ADMIN_JWT_SECRET: 'mine' })).toBe('mine')
   })
 
   it('개발 환경에서 값이 없으면 개발용 기본값을 쓴다', () => {

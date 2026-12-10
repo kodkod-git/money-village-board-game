@@ -3,12 +3,13 @@ import { resolveJwtSecret } from './security.js'
 
 const JWT_SECRET = resolveJwtSecret(process.env)
 const TOKEN_EXPIRY = '12h'
+const JWT_ALGORITHM = 'HS256'
 
 export function signAdminToken(admin) {
   return jwt.sign(
     { adminId: admin.id, username: admin.username, isSuper: admin.isSuper },
     JWT_SECRET,
-    { expiresIn: TOKEN_EXPIRY }
+    { expiresIn: TOKEN_EXPIRY, algorithm: JWT_ALGORITHM }
   )
 }
 
@@ -21,7 +22,7 @@ export function requireAdmin(req, res, next) {
   const token = readBearer(req)
   if (!token) return res.status(401).json({ error: 'Missing token' })
   try {
-    req.admin = jwt.verify(token, JWT_SECRET)
+    req.admin = jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGORITHM] })
     next()
   } catch {
     res.status(401).json({ error: 'Invalid or expired token' })
@@ -33,7 +34,7 @@ export function optionalAdmin(req) {
   const token = readBearer(req)
   if (!token) return null
   try {
-    return jwt.verify(token, JWT_SECRET)
+    return jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGORITHM] })
   } catch {
     return null
   }

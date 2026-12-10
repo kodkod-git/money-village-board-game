@@ -21,7 +21,7 @@ const DEV_ORIGINS = ['http://localhost:5173', 'http://localhost:3001']
 export function parseAllowedOrigins(env) {
   const list = (env.ALLOWED_ORIGINS ?? '')
     .split(',')
-    .map(s => s.trim().replace(/\/+$/, ''))
+    .map(s => s.trim().replace(/\/+$/, '').toLowerCase())
     .filter(Boolean)
   return list.length ? list : DEV_ORIGINS
 }
@@ -29,10 +29,11 @@ export function parseAllowedOrigins(env) {
 // Origin이 없거나, 허용 목록에 있거나, 요청 Host와 같은 도메인이면 허용한다.
 export function isOriginAllowed(origin, allowed, host) {
   if (!origin) return true
-  if (allowed.includes(origin)) return true
+  const normalized = origin.toLowerCase()
+  if (allowed.includes(normalized)) return true
   if (!host) return false
   try {
-    return new URL(origin).host === host
+    return new URL(normalized).host === host.toLowerCase()
   } catch {
     return false
   }
@@ -46,7 +47,7 @@ export function resolveJwtSecret(env) {
   const secret = env.ADMIN_JWT_SECRET
   if (env.NODE_ENV === 'production') {
     if (!secret) throw new Error('ADMIN_JWT_SECRET 환경변수가 없습니다')
-    if (secret.length < MIN_SECRET_LENGTH) throw new Error(`ADMIN_JWT_SECRET은 ${MIN_SECRET_LENGTH}자 이상이어야 합니다`)
+    if (secret.trim().length < MIN_SECRET_LENGTH) throw new Error(`ADMIN_JWT_SECRET은 ${MIN_SECRET_LENGTH}자 이상이어야 합니다`)
     return secret
   }
   if (!secret) {
