@@ -1,0 +1,8 @@
+.loginLink {
+  display: block;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: #555;
+  text-decoration: underline;
+}

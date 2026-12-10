@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Toaster from './components/Toaster'
+import RouteGate, { JoinGate } from './auth/RouteGate'
 
 // 홈페이지 방문자가 게임 코드를, 게임 참가자가 홈페이지 코드를 미리 내려받지 않도록
 // 모든 페이지를 라우트 단위로 나눠 불러온다.
@@ -34,21 +35,21 @@ export default function App() {
     <>
       <Suspense fallback={null}>
         <Routes>
-          <Route element={<HomeLayout />}>
+          <Route element={<RouteGate level="member"><HomeLayout /></RouteGate>}>
             <Route path="/" element={<MainPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/curriculum" element={<CurriculumPage />} />
             <Route path="/contact" element={<ContactPage />} />
           </Route>
-          <Route path="/game" element={<LandingPage />} />
-          <Route path="/join-code" element={<TeamCodeInput />} />
-          <Route path="/join" element={<NameInput />} />
-          <Route path="/select" element={<CharacterSelect />} />
-          <Route path="/lobby" element={<Lobby />} />
-          <Route path="/team/:code" element={<Team />} />
-          <Route path="/team/:code/individual" element={<IndividualPage />} />
-          <Route path="/ranking" element={<RankingPage />} />
-          <Route path="/ranking/official" element={<OfficialRankingPage />} />
+          <Route path="/game" element={<RouteGate level="member"><LandingPage /></RouteGate>} />
+          <Route path="/join-code" element={<RouteGate level="classOrMember"><TeamCodeInput /></RouteGate>} />
+          <Route path="/join" element={<JoinGate><NameInput /></JoinGate>} />
+          <Route path="/select" element={<RouteGate level="classOrMember"><CharacterSelect /></RouteGate>} />
+          <Route path="/lobby" element={<RouteGate level="classOrMember"><Lobby /></RouteGate>} />
+          <Route path="/team/:code" element={<RouteGate level="classOrMember"><Team /></RouteGate>} />
+          <Route path="/team/:code/individual" element={<RouteGate level="classOrMember"><IndividualPage /></RouteGate>} />
+          <Route path="/ranking" element={<RouteGate level="member"><RankingPage /></RouteGate>} />
+          <Route path="/ranking/official" element={<RouteGate level="classOrMember"><OfficialRankingPage /></RouteGate>} />
           <Route path="/result/:sessionId" element={<RankingPage />} />
           <Route path="/result/:sessionId/report" element={<EconomicReport />} />
           <Route path="/result/:sessionId/guide" element={<ParentGuide />} />

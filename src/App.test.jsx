@@ -4,9 +4,18 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import App from './App'
 import { HERO } from './features/homepage/content/main'
 import { TestAuthProvider } from './auth/AuthProvider'
+import { TestClassPassProvider } from './auth/ClassPassProvider'
 
-function renderAt(path) {
-  return render(<TestAuthProvider user={null}><MemoryRouter initialEntries={[path]}><App /></MemoryRouter></TestAuthProvider>)
+const MEMBER = { id: 'p1', username: 'p', email: null, displayName: null, role: 'member' }
+
+function renderAt(path, { user = null, classPass = null } = {}) {
+  return render(
+    <TestAuthProvider user={user}>
+      <TestClassPassProvider classPass={classPass}>
+        <MemoryRouter initialEntries={[path]}><App /></MemoryRouter>
+      </TestClassPassProvider>
+    </TestAuthProvider>
+  )
 }
 
 describe('App routing', () => {
@@ -20,34 +29,49 @@ describe('App routing', () => {
   })
 
   it('/ 에서 홈페이지 메인을 렌더링한다', async () => {
-    renderAt('/')
+    renderAt('/', { user: MEMBER })
     expect(await screen.findByRole('heading', { level: 1, name: HERO.title })).toBeInTheDocument()
   })
 
   it('/about 에서 소개 페이지를 렌더링한다', async () => {
-    renderAt('/about')
+    renderAt('/about', { user: MEMBER })
     expect(await screen.findByRole('heading', { level: 1, name: '머니빌리지란?' })).toBeInTheDocument()
   })
 
   it('/curriculum 에서 커리큘럼 페이지를 렌더링한다', async () => {
-    renderAt('/curriculum')
+    renderAt('/curriculum', { user: MEMBER })
     expect(await screen.findByRole('heading', { level: 1, name: '커리큘럼' })).toBeInTheDocument()
   })
 
   it('/contact 에서 문의 페이지를 렌더링한다', async () => {
-    renderAt('/contact')
+    renderAt('/contact', { user: MEMBER })
     expect(await screen.findByRole('heading', { level: 1, name: '가맹·도입 문의' })).toBeInTheDocument()
   })
 
   it('/game 에서 기존 시작 화면을 렌더링한다', async () => {
-    renderAt('/game')
+    renderAt('/game', { user: MEMBER })
     expect(await screen.findByRole('button', { name: '시작하기' })).toBeInTheDocument()
     expect(screen.getByText('머니빌리지')).toBeInTheDocument()
   })
 
   it('/join 에서 이름 입력 필드를 렌더링한다', async () => {
-    renderAt('/join?code=ABC123')
+    renderAt('/join?code=ABC123', { classPass: { classId: 'c1', expiresAt: '2026-12-10T15:00:00.000Z' } })
     expect(await screen.findByPlaceholderText('예) 홍길동')).toBeInTheDocument()
+  })
+
+  it('비로그인으로 / 에 오면 /login으로 보낸다', async () => {
+    renderAt('/')
+    expect(await screen.findByRole('button', { name: '로그인하기' }, { timeout: 5000 })).toBeInTheDocument()
+  })
+
+  it('입장권 없이 /lobby에 오면 QR 안내를 보여 준다', async () => {
+    renderAt('/lobby?classId=c1')
+    expect(await screen.findByText('선생님이 보여 주는 QR을 찍어 주세요')).toBeInTheDocument()
+  })
+
+  it('비로그인도 퀴즈 화면은 열린다', async () => {
+    renderAt('/quiz')
+    expect(await screen.findByRole('button', { name: '테스트 시작하기' }, { timeout: 5000 })).toBeInTheDocument()
   })
 
   it('/admin 에서 로그인하지 않은 상태면 /login 화면으로 보낸다', async () => {
