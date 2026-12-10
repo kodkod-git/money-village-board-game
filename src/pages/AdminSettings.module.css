@@ -118,6 +118,11 @@
 
 .error { font-size: 12px; color: #d1242f; }
 
+.formHint {
+  font-size: 12px;
+  color: var(--admin-text-3);
+}
+
 @media (max-width: 767px) {
   .formCard { max-width: none; }
 

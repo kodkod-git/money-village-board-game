@@ -1,0 +1,96 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-r-lg);
+  padding: 18px 20px;
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--admin-text);
+}
+
+.createForm {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--admin-text-3);
+}
+
+.field input,
+.field select,
+.table select {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--admin-r-sm);
+  border: 1px solid var(--admin-border);
+  background: var(--admin-bg);
+  font-size: 13px;
+  color: var(--admin-text);
+}
+
+.primaryBtn {
+  height: 36px;
+  border-radius: var(--admin-r-sm);
+  border: none;
+  background: var(--admin-text);
+  color: var(--admin-surface);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.primaryBtn:disabled { opacity: 0.5; }
+
+.tableWrap { overflow-x: auto; }
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  color: var(--admin-text);
+}
+
+.table th,
+.table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--admin-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table th {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--admin-text-3);
+}
+
+.inactive td { color: var(--admin-text-3); }
+
+.dangerBtn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--admin-r-sm);
+  border: 1px solid #d1242f;
+  background: transparent;
+  color: #d1242f;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ok { grid-column: 1 / -1; font-size: 12px; color: #1a7f37; }
+
+.error { grid-column: 1 / -1; font-size: 12px; color: #d1242f; }

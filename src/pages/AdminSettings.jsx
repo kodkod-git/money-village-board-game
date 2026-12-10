@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { adminFetch } from '../utils/adminAuth'
+import UserManagement from '../components/admin/UserManagement'
 import styles from './AdminSettings.module.css'
 
 // 폼 하나의 제출 상태(진행 중·결과 문구)를 관리한다.
@@ -50,7 +51,7 @@ function PasswordChangeForm() {
 
   async function handleSubmit(e) {
     e.preventDefault()
-    const ok = await run(jsonRequest('/api/admin/me/password', 'PUT', { currentPassword, newPassword }), '비밀번호를 바꿨습니다')
+    const ok = await run(jsonRequest('/api/auth/me/password', 'PUT', { currentPassword, newPassword }), '비밀번호를 바꿨습니다')
     if (ok) { setCurrentPassword(''); setNewPassword('') }
   }
 
@@ -71,36 +72,31 @@ function PasswordChangeForm() {
   )
 }
 
-function AccountCreateForm() {
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
+function EmailForm({ initialEmail, onSaved }) {
+  const [email, setEmail] = useState(initialEmail ?? '')
   const { busy, message, run } = useSubmit()
 
   async function handleSubmit(e) {
     e.preventDefault()
-    const name = username.trim()
-    const ok = await run(jsonRequest('/api/admin/accounts', 'POST', { username: name, password }), `${name} 계정을 만들었습니다`)
-    if (ok) { setUsername(''); setPassword('') }
+    const ok = await run(jsonRequest('/api/auth/me/email', 'PUT', { email: email.trim() }), '이메일을 저장했습니다')
+    if (ok) onSaved()
   }
 
   return (
     <form className={styles.formCard} onSubmit={handleSubmit}>
-      <h2 className={styles.formTitle}>계정 만들기</h2>
+      <h2 className={styles.formTitle}>이메일</h2>
+      <p className={styles.formHint}>비밀번호를 잊었을 때 재설정 메일을 받을 주소예요. 이메일로도 로그인할 수 있어요.</p>
       <label className={styles.field}>
-        <span className={styles.label}>새 계정 아이디</span>
-        <input className={styles.input} autoComplete="off" value={username} onChange={e => setUsername(e.target.value)} />
-      </label>
-      <label className={styles.field}>
-        <span className={styles.label}>초기 비밀번호</span>
-        <input className={styles.input} type="password" autoComplete="new-password" placeholder="8자 이상" value={password} onChange={e => setPassword(e.target.value)} />
+        <span className={styles.label}>이메일 주소</span>
+        <input className={styles.input} type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
       </label>
       <FormMessage message={message} />
-      <button type="submit" className={styles.primaryBtn} disabled={busy}>계정 만들기</button>
+      <button type="submit" className={styles.primaryBtn} disabled={busy}>이메일 저장</button>
     </form>
   )
 }
 
-export default function AdminSettings({ profile, onLogout }) {
+export default function AdminSettings({ profile, onLogout, onAccountChanged }) {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
@@ -116,7 +112,8 @@ export default function AdminSettings({ profile, onLogout }) {
           <button type="button" className={styles.logoutBtn} onClick={onLogout}>로그아웃</button>
         </div>
         <PasswordChangeForm />
-        {profile.isSuper && <AccountCreateForm />}
+        <EmailForm initialEmail={profile.email} onSaved={onAccountChanged} />
+        {profile.isSuper && <UserManagement currentUserId={profile.id} />}
       </div>
     </div>
   )
