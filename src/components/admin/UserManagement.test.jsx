@@ -114,3 +114,44 @@ describe('UserManagement', () => {
     }))
   })
 })
+
+describe('가입 회원 표시', () => {
+  const LIST = [
+    { id: 'a', username: 'admin', email: null, displayName: '관리자', role: 'master', selfSignup: false, signupRole: null, emailVerified: false, withdrawnAt: null, deactivatedAt: null },
+    { id: 'b', username: null, email: 'p@x.com', displayName: '부모', role: 'member', selfSignup: true, signupRole: 'parent', emailVerified: true, withdrawnAt: null, deactivatedAt: null },
+    { id: 'c', username: null, email: 't@x.com', displayName: '신청', role: 'member', selfSignup: true, signupRole: 'teacher', emailVerified: false, withdrawnAt: null, deactivatedAt: null },
+    { id: 'd', username: null, email: null, displayName: '탈퇴한 회원', role: 'member', selfSignup: true, signupRole: null, emailVerified: false, withdrawnAt: '2026-12-21T00:00:00Z', deactivatedAt: '2026-12-21T00:00:00Z' },
+  ]
+
+  function renderList() {
+    global.fetch = vi.fn(() => json({ users: LIST }))
+    render(<UserManagement currentUserId="a" />)
+  }
+
+  it('배지: 가입 회원, 교사 신청, 미인증', async () => {
+    renderList()
+    const row = (await screen.findByText('신청')).closest('tr')
+    expect(within(row).getByText('가입 회원')).toBeInTheDocument()
+    expect(within(row).getByText('교사 신청')).toBeInTheDocument()
+    expect(within(row).getByText('미인증')).toBeInTheDocument()
+  })
+
+  it('기본은 탈퇴 계정을 숨기고, 체크하면 탈퇴 배지와 함께 보이며 버튼이 없다', async () => {
+    renderList()
+    await screen.findByText('부모')
+    expect(screen.queryByText('탈퇴한 회원')).toBeNull()
+    await userEvent.click(screen.getByLabelText('탈퇴한 계정도 보기'))
+    const row = screen.getByText('탈퇴한 회원').closest('tr')
+    expect(within(row).getByText('탈퇴')).toBeInTheDocument()
+    expect(within(row).queryByRole('button')).toBeNull()
+    expect(within(row).getByRole('combobox')).toBeDisabled()
+  })
+
+  it('교사 신청만 보기', async () => {
+    renderList()
+    await screen.findByText('부모')
+    await userEvent.selectOptions(screen.getByLabelText('보기'), 'teacherRequests')
+    expect(screen.queryByText('부모')).toBeNull()
+    expect(screen.getByText('신청')).toBeInTheDocument()
+  })
+})

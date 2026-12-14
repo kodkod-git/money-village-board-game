@@ -6,7 +6,20 @@ import styles from './UserManagement.module.css'
 const ROLE_LABELS = { member: '일반 회원', teacher: '교사', master: '마스터' }
 
 function loginLabel(user) {
-  return user.username ?? user.email
+  return user.username ?? user.email ?? user.displayName ?? user.id
+}
+
+function isTeacherRequest(user) {
+  return user.signupRole === 'teacher' && user.role === 'member' && !user.withdrawnAt
+}
+
+function badgesOf(user) {
+  if (user.withdrawnAt) return ['탈퇴']
+  const badges = []
+  if (user.selfSignup) badges.push('가입 회원')
+  if (isTeacherRequest(user)) badges.push('교사 신청')
+  if (user.email && !user.emailVerified) badges.push('미인증')
+  return badges
 }
 
 function formatDate(iso) {
@@ -85,6 +98,8 @@ export default function UserManagement({ currentUserId }) {
   const [error, setError] = useState('')
   const [confirmTarget, setConfirmTarget] = useState(null)
   const [busyId, setBusyId] = useState(null)
+  const [view, setView] = useState('all')
+  const [showWithdrawn, setShowWithdrawn] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -145,12 +160,28 @@ export default function UserManagement({ currentUserId }) {
     }
   }
 
+  const visibleUsers = (users ?? []).filter(user => (showWithdrawn || !user.withdrawnAt) && (view === 'all' || isTeacherRequest(user)))
+
   return (
     <section className={styles.card} aria-labelledby="user-management-title">
       <h2 id="user-management-title" className={styles.title}>회원 관리</h2>
       <CreateUserForm onCreated={load} />
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {users && (
+        <>
+        <div className={styles.filters}>
+          <label>
+            보기{' '}
+            <select value={view} onChange={e => setView(e.target.value)}>
+              <option value="all">전체</option>
+              <option value="teacherRequests">교사 신청</option>
+            </select>
+          </label>
+          <label>
+            <input type="checkbox" checked={showWithdrawn} onChange={e => setShowWithdrawn(e.target.checked)} />
+            탈퇴한 계정도 보기
+          </label>
+        </div>
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
@@ -165,7 +196,8 @@ export default function UserManagement({ currentUserId }) {
               </tr>
             </thead>
             <tbody>
-              {users.map(user => {
+              {visibleUsers.map(user => {
+                const withdrawn = Boolean(user.withdrawnAt)
                 const inactive = Boolean(user.deactivatedAt)
                 const isSelf = user.id === currentUserId
                 const label = loginLabel(user)
@@ -173,12 +205,15 @@ export default function UserManagement({ currentUserId }) {
                   <tr key={user.id} className={inactive ? styles.inactive : undefined}>
                     <td>{user.username ?? '-'}</td>
                     <td>{user.email ?? '-'}</td>
-                    <td>{user.displayName ?? '-'}</td>
+                    <td>
+                      {user.displayName ?? '-'}
+                      {badgesOf(user).map(badge => <span key={badge} className={styles.badge}>{badge}</span>)}
+                    </td>
                     <td>
                       <select
                         aria-label={`${label} 역할`}
                         value={user.role}
-                        disabled={inactive || isSelf || busyId === user.id}
+                        disabled={withdrawn || inactive || isSelf || busyId === user.id}
                         onChange={e => changeRole(user, e.target.value)}
                       >
                         {Object.entries(ROLE_LABELS).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
@@ -187,7 +222,7 @@ export default function UserManagement({ currentUserId }) {
                     <td>{formatDate(user.createdAt)}</td>
                     <td>{formatDate(user.lastLoginAt)}</td>
                     <td>
-                      {inactive ? '비활성' : isSelf ? '나' : (
+                      {withdrawn ? '-' : inactive ? '비활성' : isSelf ? '나' : (
                         <button type="button" className={styles.dangerBtn} aria-label={`${label} 비활성화`} disabled={busyId === user.id} onClick={() => setConfirmTarget(user)}>
                           비활성화
                         </button>
@@ -199,6 +234,7 @@ export default function UserManagement({ currentUserId }) {
             </tbody>
           </table>
         </div>
+        </>
       )}
       {confirmTarget && (
         <ConfirmDialog
