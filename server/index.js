@@ -24,6 +24,9 @@ import { resolveClassPassSecret, signClassPass } from './auth/classPass.js'
 import { createAccessGate, createClassPassLoader, canUseClass } from './auth/accessPolicy.js'
 import { createClassPassRouter, buildJoinUrl } from './auth/classPassRoutes.js'
 import { createSocketAuth } from './auth/socketAuth.js'
+import { createEmailTokenService } from './auth/emailTokens.js'
+import { resolveMailConfig } from './mail/config.js'
+import { createMailer } from './mail/mailer.js'
 import { parseAllowedOrigins, isOriginAllowed, maskRows, createLimiter, LOGIN_TOO_MANY } from './security.js'
 import { createClass, listClassesForAdmin, hasClassAccess, updateClassName, deleteClass, getClassInfo, listOfficialContests, UNASSIGNED_CLASS } from './classes.js'
 import { resolveOfficialPlayer, getOfficialPlayer, normalizeRealName } from './officialPlayers.js'
@@ -55,6 +58,10 @@ const requireAdmin = requireRole('teacher')
 const secureCookies = process.env.NODE_ENV === 'production'
 // 운영에서 CLASS_PASS_SECRET이 없거나 짧으면 여기서 예외가 나 서버가 시작하지 않는다.
 const classPassSecret = resolveClassPassSecret()
+// 운영에서 RESEND_API_KEY·MAIL_FROM·APP_ORIGIN이 없으면 여기서 예외가 나 서버가 시작하지 않는다.
+const mailConfig = resolveMailConfig()
+const mailer = createMailer({ config: mailConfig })
+const emailTokens = createEmailTokenService({ db: authDb })
 const FORBIDDEN_BODY = { error: '권한이 없습니다', code: 'FORBIDDEN' }
 io.use(createSocketAuth({ sessions, secret: classPassSecret }))
 
@@ -67,6 +74,11 @@ app.use(helmet({
   referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
 }))
+// 메일 링크 화면: 주소에 토큰이 있으므로 다른 사이트로 주소가 새지 않게 한다 (사이트 전체는 카카오 공유 때문에 완화).
+app.use(['/verify-email', '/reset-password'], (_req, res, next) => {
+  res.set('Referrer-Policy', 'no-referrer')
+  next()
+})
 app.use((_req, res, next) => {
   res.set('X-Robots-Tag', 'noindex, nofollow')
   next()
@@ -377,6 +389,18 @@ app.use('/api/auth', createAuthRouter({
     createLimiter({ key: 'ip+login', message: LOGIN_TOO_MANY }),
   ],
   passwordLimiter: createLimiter({ key: 'user' }),
+  mailer,
+  appOrigin: mailConfig.appOrigin,
+  emailTokens,
+  // 인증 메일 보내기·이메일 변경: 계정당 10분 3회 (성공도 센다)
+  emailSendLimiter: createLimiter({ key: 'user', limit: 3, skipSuccessful: false }),
+  // 재설정 요청: IP당 10분 10회 + IP·이메일당 3회 (성공도 센다)
+  resetRequestLimiters: [
+    createLimiter({ key: 'ip', limit: 10, skipSuccessful: false }),
+    createLimiter({ key: 'ip+email', limit: 3, skipSuccessful: false }),
+  ],
+  // 토큰을 받는 경로: IP당 10분 30회
+  tokenLimiter: createLimiter({ key: 'ip', limit: 30 }),
 }))
 app.use('/api/admin/users', createUserAdminRouter({ users, sessions, accountLimiter: createLimiter({ key: 'ip' }) }))
 
@@ -1001,6 +1025,7 @@ io.on('connection', (socket) => {
 const SESSION_PRUNE_INTERVAL_MS = 6 * 60 * 60 * 1000
 function pruneSessions() {
   sessions.pruneExpired().catch(err => console.error('Failed to prune sessions:', err))
+  emailTokens.pruneExpired().catch(err => console.error('Failed to prune email tokens:', err))
 }
 pruneSessions()
 setInterval(pruneSessions, SESSION_PRUNE_INTERVAL_MS).unref()
