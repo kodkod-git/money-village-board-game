@@ -141,7 +141,10 @@ describe('PUT /api/auth/me/email', () => {
 
   it('지금 주소가 있으면 그 주소로 변경 알림도 보낸다', async () => {
     app = await startAuthApp()
-    const { cookie } = await app.loginAs({ email: 'old@x.com' })
+    const { user, cookie } = await app.loginAs({ email: 'old@x.com' })
+    // 변경 알림은 인증된 이전 주소로만 간다
+    await app.users.confirmEmail(user.id, 'old@x.com')
+    await app.sessions.evictUser(user.id)
     await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'new@x.com', currentPassword: 'password-1' } })
     expect(app.mailer.sent.map(m => m.to)).toEqual(['new@x.com', 'old@x.com'])
     expect(app.mailer.sent[1].text).toContain('new@x.com')
@@ -496,5 +499,56 @@ describe('오류 처리', () => {
     spy.mockRestore()
     expect(res.status).toBe(500)
     expect(res.body.error).toEqual(expect.any(String))
+  })
+})
+
+describe('가입 회원 잠금과 접속 기록', () => {
+  async function signupUser(app, { verified = false } = {}) {
+    const user = await app.users.createSignupUser({ email: 'kim@x.com', password: 'password-1', displayName: '김' })
+    await app.users.recordConsents(user.id, ['age_14', 'terms', 'privacy'])
+    if (verified) await app.users.confirmEmail(user.id, 'kim@x.com')
+    const res = await app.request('POST', '/api/auth/login', { body: { login: 'kim@x.com', password: 'password-1' } })
+    return { user, cookie: res.cookie, loginBody: res.body }
+  }
+
+  it('미인증 가입 회원은 로그인되고, /me에 needsVerification이 붙는다', async () => {
+    app = await startAuthApp()
+    const { cookie, loginBody } = await signupUser(app)
+    expect(loginBody.user.needsVerification).toBe(true)
+    expect((await app.request('GET', '/api/auth/me', { cookie })).body.user.needsVerification).toBe(true)
+  })
+
+  it('미인증 가입 회원은 비밀번호 변경이 막히고 인증 메일 다시 보내기는 된다', async () => {
+    app = await startAuthApp()
+    const { cookie } = await signupUser(app)
+    const pw = await app.request('PUT', '/api/auth/me/password', { cookie, body: { currentPassword: 'password-1', newPassword: 'password-2' } })
+    expect(pw.status).toBe(403)
+    expect(pw.body.code).toBe('EMAIL_UNVERIFIED')
+    expect((await app.request('POST', '/api/auth/email/verify/send', { cookie })).status).toBe(202)
+  })
+
+  it('미인증 가입 회원은 비밀번호 없이 주소를 바로잡고, 이전 주소로 알림은 가지 않는다', async () => {
+    app = await startAuthApp()
+    const { cookie } = await signupUser(app)
+    const res = await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'fixed@x.com' } })
+    expect(res.status).toBe(202)
+    expect(app.mailer.sent.map(m => m.to)).toEqual(['fixed@x.com'])
+  })
+
+  it('인증된 가입 회원이 주소를 바꿀 때는 비밀번호를 묻는다', async () => {
+    app = await startAuthApp()
+    const { cookie } = await signupUser(app, { verified: true })
+    const res = await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'new@x.com' } })
+    expect(res.body.code).toBe('PASSWORD_REQUIRED')
+  })
+
+  it('로그인 성공·실패를 기록하고 입력한 아이디는 남기지 않는다', async () => {
+    app = await startAuthApp()
+    await app.users.createUser({ username: 'kim', password: 'password-1' })
+    await app.request('POST', '/api/auth/login', { body: { login: 'kim', password: 'nope' } })
+    await app.request('POST', '/api/auth/login', { body: { login: 'kim', password: 'password-1' } })
+    await new Promise(resolve => setImmediate(resolve))
+    expect(app.db._authEvents.map(e => e.type)).toEqual(['login_fail', 'login_ok'])
+    expect(JSON.stringify(app.db._authEvents)).not.toContain('kim')
   })
 })

@@ -44,15 +44,15 @@ const DEFAULT_LIMIT = 5
 const TOO_MANY = '시도가 너무 많습니다. 잠시 후 다시 시도해주세요'
 export const LOGIN_TOO_MANY = '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해주세요'
 
-// 10분 창에 실패 `limit`회까지. 성공 응답(<400)은 세지 않는다. 메모리 저장(서버 1대 전제).
+// 기본 10분 창(windowMs로 바꿀 수 있다)에 실패 `limit`회까지. 성공 응답(<400)은 세지 않는다. 메모리 저장(서버 1대 전제).
 // skipSuccessful: false면 성공 요청도 센다(조회 남용 방지용)
 // key: 무엇별로 셀지.
 //   'ip'          IP별
 //   'ip+login'    IP + 소문자 로그인값별 (본문의 login)
 //   'user'        로그인한 계정별 (req.user.id, 세션 로드 뒤에 둘 것. 없으면 IP)
-export function createLimiter({ key = 'ip', limit = DEFAULT_LIMIT, message = TOO_MANY, skipSuccessful = true } = {}) {
+export function createLimiter({ key = 'ip', limit = DEFAULT_LIMIT, message = TOO_MANY, skipSuccessful = true, windowMs = LIMIT_WINDOW_MS } = {}) {
   return rateLimit({
-    windowMs: LIMIT_WINDOW_MS,
+    windowMs,
     limit,
     skipSuccessfulRequests: skipSuccessful,
     standardHeaders: 'draft-7',

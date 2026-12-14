@@ -1,6 +1,6 @@
 // 요청 인증 미들웨어. loadSession은 /api 전체에 붙이고, 역할 검사는 라우트마다 붙인다.
 import { readSessionToken } from './cookies.js'
-import { roleAtLeast, ROLES } from './users.js'
+import { roleAtLeast, ROLES, pendingReason } from './users.js'
 import { isOriginAllowed } from '../security.js'
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
@@ -11,7 +11,7 @@ export function toAdminContext(user) {
 }
 
 export function isStaff(req) {
-  return Boolean(req.user && roleAtLeast(req.user.role, 'teacher'))
+  return Boolean(req.user && roleAtLeast(req.user.role, 'teacher') && !pendingReason(req.user))
 }
 
 export function createAuthMiddleware({ sessions }) {
@@ -30,11 +30,19 @@ export function createAuthMiddleware({ sessions }) {
   return { loadSession }
 }
 
-export function requireRole(minRole) {
+const PENDING_BODIES = {
+  verify: { error: '이메일 인증이 필요해요', code: 'EMAIL_UNVERIFIED' },
+  consent: { error: '바뀐 약관에 동의해 주세요', code: 'CONSENT_REQUIRED' },
+}
+
+// allowPending: 미인증·재동의가 필요한 가입 회원도 통과시킨다 (내 정보, 로그아웃, 인증 메일, 주소 바로잡기, 재동의).
+export function requireRole(minRole, { allowPending = false } = {}) {
   if (!ROLES.includes(minRole)) throw new Error(`unknown role: ${minRole}`)
   return (req, res, next) => {
     if (!req.user) return res.status(401).json({ error: '로그인이 필요합니다', code: 'AUTH_REQUIRED' })
     if (!roleAtLeast(req.user.role, minRole)) return res.status(403).json({ error: '권한이 없습니다', code: 'FORBIDDEN' })
+    const pending = pendingReason(req.user)
+    if (pending && !allowPending) return res.status(403).json(PENDING_BODIES[pending])
     if (roleAtLeast(req.user.role, 'teacher')) req.admin = toAdminContext(req.user)
     next()
   }

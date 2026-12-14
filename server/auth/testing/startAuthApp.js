@@ -8,6 +8,7 @@ import { createAuthMiddleware, requireSameOrigin } from '../middleware.js'
 import { createAuthRouter } from '../routes.js'
 import { createUserAdminRouter } from '../userAdminRoutes.js'
 import { createEmailTokenService } from '../emailTokens.js'
+import { createAuthEvents } from '../authEvents.js'
 import { createMailer } from '../../mail/mailer.js'
 
 const pass = (_req, _res, next) => next()
@@ -20,6 +21,7 @@ export async function startAuthApp({
   const users = createUserService(db)
   const sessions = createSessionStore({ db, users })
   const emailTokens = createEmailTokenService({ db })
+  const authEvents = createAuthEvents({ db })
   const mailer = createMailer({ config: { mode: 'memory' }, log: () => {} })
   const { loadSession } = createAuthMiddleware({ sessions })
 
@@ -29,7 +31,7 @@ export async function startAuthApp({
   app.use('/api', requireSameOrigin(['http://localhost:5173']))
   app.use('/api/auth', createAuthRouter({
     users, sessions, secureCookies: false, loginLimiters, passwordLimiter,
-    mailer, appOrigin: 'http://localhost:5173', emailTokens, emailSendLimiter, resetRequestLimiters, tokenLimiter,
+    mailer, appOrigin: 'http://localhost:5173', emailTokens, emailSendLimiter, resetRequestLimiters, tokenLimiter, authEvents,
   }))
   app.use('/api/admin/users', createUserAdminRouter({ users, sessions, accountLimiter }))
 
@@ -67,5 +69,5 @@ app.use((err, _req, res, _next) => {
     return { user, cookie: res.cookie }
   }
 
-  return { request, loginAs, users, sessions, db, mailer, emailTokens, close: () => server.close() }
+  return { request, loginAs, users, sessions, db, mailer, emailTokens, authEvents, close: () => server.close() }
 }

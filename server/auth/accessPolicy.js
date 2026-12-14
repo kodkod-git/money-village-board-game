@@ -1,6 +1,6 @@
 // /api 접근 정책. 위에서부터 처음 맞는 줄의 등급을 쓰고, 표에 없는 API는 회원 전용(기본 거부)이다.
 // 수업 범위(이 입장권이 이 수업의 것인가)는 라우트·소켓이 canUseClass로 따로 확인한다.
-import { roleAtLeast } from './users.js'
+import { roleAtLeast, pendingReason } from './users.js'
 import { readCookie, CLASS_PASS_COOKIE } from './cookies.js'
 import { verifyClassPass } from './classPass.js'
 
@@ -17,6 +17,7 @@ const POLICY = [
   ['GET', /^\/api\/results\/[^/]+$/, 'public'],
   ['GET', /^\/api\/rankings$/, 'public'],
   ['GET', /^\/api\/official-rankings$/, 'public'],
+  ['POST', /^\/api\/csp-report$/, 'public'],
   // 교사 이상 또는 학생(입장권). 어느 수업의 입장권인지는 라우트·소켓이 canUseClass로 확인한다
   ['POST', /^\/api\/rooms$/, 'classOrTeacher'],
   ['GET', /^\/api\/rooms$/, 'classOrTeacher'],
@@ -45,8 +46,9 @@ function forbidden(res) {
   return res.status(403).json({ error: '권한이 없습니다', code: 'FORBIDDEN' })
 }
 
+// 교사로 승격된 가입 회원도 인증·재동의가 끝나기 전에는 교사로 보지 않는다.
 function isTeacher(user) {
-  return Boolean(user && roleAtLeast(user.role, 'teacher'))
+  return Boolean(user && roleAtLeast(user.role, 'teacher') && !pendingReason(user))
 }
 
 export function createAccessGate() {

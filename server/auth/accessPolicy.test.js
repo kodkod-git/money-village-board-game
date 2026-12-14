@@ -33,6 +33,13 @@ function run(gate, { method = 'GET', path, user = null, classPass = null }) {
 const ALL_ROUTES = [
   // 공개
   ['POST', '/api/auth/login', 'public'],
+  ['GET', '/api/auth/config', 'public'],
+  ['POST', '/api/auth/signup', 'public'],
+  ['PUT', '/api/auth/me/profile', 'public'], // 라우터 안에서 requireRole('member')
+  ['PUT', '/api/auth/me/marketing', 'public'], // 라우터 안에서 requireRole('member')
+  ['POST', '/api/auth/consents', 'public'], // 라우터 안에서 requireRole('member', allowPending)
+  ['POST', '/api/auth/me/withdraw', 'public'], // 라우터 안에서 requireRole('member')
+  ['POST', '/api/csp-report', 'public'],
   ['POST', '/api/auth/logout', 'public'],
   ['GET', '/api/auth/me', 'public'],
   ['PUT', '/api/auth/me/password', 'public'], // 라우터 안에서 requireRole('member')
@@ -198,5 +205,13 @@ describe('canUseClass', () => {
   it('입장권만으로는 수업 없는 방(null)을 쓸 수 없다', () => {
     expect(canUseClass({ classPass: PASS }, null, NOW)).toBe(false)
     expect(canUseClass({}, 'c1', NOW)).toBe(false)
+  })
+})
+
+describe('가입 회원 상태와 교사 판단', () => {
+  it('교사로 승격된 미인증 가입 회원은 교사로 보지 않는다', () => {
+    const pendingTeacher = { id: 'x', role: 'teacher', selfSignup: true, emailVerifiedAt: null }
+    expect(canUseClass({ user: pendingTeacher, classPass: null }, 'c1')).toBe(false)
+    expect(canUseClass({ user: { id: 't', role: 'teacher' }, classPass: null }, 'c1')).toBe(true)
   })
 })

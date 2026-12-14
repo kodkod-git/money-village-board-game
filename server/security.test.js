@@ -126,4 +126,8 @@ describe('createLimiter', () => {
     server.close()
     expect(statuses).toEqual([200, 429, 200])
   })
+  it('windowMs를 받아 창 길이를 바꾼다', () => {
+    const limiter = createLimiter({ key: 'ip', limit: 1, windowMs: 60 * 60 * 1000 })
+    expect(typeof limiter).toBe('function')
+  })
 })

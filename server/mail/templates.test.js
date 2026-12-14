@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import {
-  buildEmailLink, verifyEmailMail, changeEmailMail, emailChangeNoticeMail, resetPasswordMail,
+  buildEmailLink, verifyEmailMail, changeEmailMail, emailChangeNoticeMail, resetPasswordMail, signupExistingMail,
 } from './templates.js'
 
 const LINK = 'https://app.example.com/verify-email?token=abc'
@@ -42,5 +42,12 @@ describe('메일 내용', () => {
     for (const mail of [verifyEmailMail({ link: LINK }), resetPasswordMail({ link: LINK })]) {
       expect(mail.html).not.toMatch(/<img/i)
     }
+  })
+
+  it('이미 가입된 주소 메일은 재설정 화면 링크를 담는다', () => {
+    const mail = signupExistingMail({ link: 'https://app.example.com/forgot-password' })
+    expect(mail.subject).toContain('이미 가입된')
+    expect(mail.text).toContain('https://app.example.com/forgot-password')
+    expect(mail.html).not.toMatch(/<img/i)
   })
 })

@@ -1,7 +1,8 @@
-// /api/auth: 로그인·로그아웃·내 정보·내 비밀번호·내 이메일·이메일 인증·비밀번호 재설정.
+// /api/auth: 로그인·로그아웃·내 정보·내 비밀번호·내 이메일·이메일 인증·비밀번호 재설정. 가입은 signupRoutes.js, 내 정보 수정·탈퇴는 accountRoutes.js.
 import express from 'express'
 import { publicUser, isValidEmail, normalizeEmail, MIN_PASSWORD_LENGTH } from './users.js'
 import { requireRole } from './middleware.js'
+import { noopAuthEvents } from './authEvents.js'
 import { setSessionCookie, clearSessionCookie } from './cookies.js'
 import { SHORT_SESSION_MS, LONG_SESSION_MS } from './sessions.js'
 import {
@@ -33,9 +34,10 @@ function isNonEmptyString(v) {
 //   emailSendLimiter       인증 메일 보내기·이메일 변경용 (계정 기준)
 //   resetRequestLimiters   재설정 요청용 미들웨어 배열
 //   tokenLimiter           토큰을 받는 경로용 (IP 기준)
+//   authEvents             authEvents.js 서비스 (접속 기록)
 export function createAuthRouter({
   users, sessions, secureCookies, loginLimiters, passwordLimiter,
-  mailer, appOrigin, emailTokens, emailSendLimiter = pass, resetRequestLimiters = [], tokenLimiter = pass,
+  mailer, appOrigin, emailTokens, emailSendLimiter = pass, resetRequestLimiters = [], tokenLimiter = pass, authEvents = noopAuthEvents,
 }) {
   const router = express.Router()
 
@@ -59,12 +61,16 @@ export function createAuthRouter({
       return res.status(400).json({ error: '아이디(이메일)와 비밀번호를 입력해주세요' })
     }
     const user = await users.verifyLogin(login, password)
-    if (!user) return res.status(401).json({ error: '아이디(이메일) 또는 비밀번호가 올바르지 않습니다' })
+    if (!user) {
+      authEvents.record('login_fail', { ip: req.ip })
+      return res.status(401).json({ error: '아이디(이메일) 또는 비밀번호가 올바르지 않습니다' })
+    }
     const keep = remember === true
     const { token } = await sessions.createSession(user.id, { remember: keep })
     await users.touchLastLogin(user.id).catch(err => console.error('touchLastLogin failed:', err))
     // 쿠키 수명은 서버 세션 수명과 같은 상수로 준다 (계산하면 몇 ms 차이로 초 단위가 하나 줄어든다).
     setSessionCookie(res, token, { maxAgeMs: keep ? LONG_SESSION_MS : SHORT_SESSION_MS, secure: secureCookies })
+    authEvents.record('login_ok', { userId: user.id, ip: req.ip })
     res.json({ user: publicUser(user) })
   })
 
@@ -95,6 +101,7 @@ export function createAuthRouter({
       return res.status(400).json({ error: '현재 비밀번호가 올바르지 않습니다', code: 'WRONG_PASSWORD' })
     }
     await users.updatePassword(req.user.id, newPassword)
+    authEvents.record('password_change', { userId: req.user.id, ip: req.ip })
     await emailTokens.revokeAll(req.user.id)
     await sessions.deleteUserSessions(req.user.id, { exceptToken: req.sessionToken })
     await sessions.evictUser(req.user.id)
@@ -103,7 +110,7 @@ export function createAuthRouter({
 
   // 새 주소는 바로 바꾸지 않고 인증 메일을 보낸다. 인증 링크를 누를 때 바뀐다.
   // 가입 여부를 떠보지 못하게 다른 계정의 주소인지 미리 알려 주지 않는다 (인증할 때 409).
-  router.put('/me/email', requireRole('member'), emailSendLimiter, async (req, res) => {
+  router.put('/me/email', requireRole('member', { allowPending: true }), emailSendLimiter, async (req, res) => {
     const { email } = req.body ?? {}
     if (email === '') {
       if (!req.user.username) return res.status(400).json({ error: '아이디가 없는 계정은 이메일을 지울 수 없습니다' })
@@ -120,16 +127,21 @@ export function createAuthRouter({
       if (!(await sendVerifyMail(res, req.user, nextEmail, verifyEmailMail))) return
       return res.status(202).json({ pendingEmail: nextEmail })
     }
-    // 이메일은 비밀번호 재설정 수단이므로, 세션만 가진 사람이 주소를 바꾸지 못하게 현재 비밀번호를 확인한다.
-    const { currentPassword } = req.body
-    if (typeof currentPassword !== 'string' || currentPassword.length === 0) {
-      return res.status(400).json({ error: '현재 비밀번호를 입력해주세요', code: 'PASSWORD_REQUIRED' })
-    }
-    if (!(await users.verifyPassword(req.user.id, currentPassword))) {
-      return res.status(400).json({ error: '현재 비밀번호가 올바르지 않습니다', code: 'WRONG_PASSWORD' })
+    // 미인증 가입 회원은 아직 메일함을 증명하지 못한 상태라 주소를 바로잡을 때 비밀번호를 묻지 않는다(로그인 때 확인했다).
+    // 그 밖에는 이메일이 비밀번호 재설정 수단이므로, 세션만 가진 사람이 주소를 바꾸지 못하게 현재 비밀번호를 확인한다.
+    const unprovenSignup = Boolean(req.user.selfSignup && !req.user.emailVerifiedAt)
+    if (!unprovenSignup) {
+      const { currentPassword } = req.body
+      if (typeof currentPassword !== 'string' || currentPassword.length === 0) {
+        return res.status(400).json({ error: '현재 비밀번호를 입력해주세요', code: 'PASSWORD_REQUIRED' })
+      }
+      if (!(await users.verifyPassword(req.user.id, currentPassword))) {
+        return res.status(400).json({ error: '현재 비밀번호가 올바르지 않습니다', code: 'WRONG_PASSWORD' })
+      }
     }
     if (!(await sendVerifyMail(res, req.user, nextEmail, changeEmailMail))) return
-    if (currentEmail) {
+    // 이전 주소가 인증된 주소일 때만 알린다.
+    if (currentEmail && req.user.emailVerifiedAt) {
       try {
         await mailer.send({ to: currentEmail, ...emailChangeNoticeMail({ newEmail: nextEmail }) })
       } catch (err) {
@@ -139,7 +151,7 @@ export function createAuthRouter({
     res.status(202).json({ pendingEmail: nextEmail })
   })
 
-  router.post('/email/verify/send', requireRole('member'), emailSendLimiter, async (req, res) => {
+  router.post('/email/verify/send', requireRole('member', { allowPending: true }), emailSendLimiter, async (req, res) => {
     const { email, emailVerifiedAt } = req.user
     if (!email) return res.status(400).json({ error: '등록된 이메일이 없습니다', code: 'NO_EMAIL' })
     if (emailVerifiedAt) return res.status(400).json(ALREADY_VERIFIED)
@@ -156,6 +168,7 @@ export function createAuthRouter({
     try {
       const updated = await users.confirmEmail(user.id, found.email)
       await sessions.evictUser(user.id)
+      authEvents.record('email_verified', { userId: user.id, ip: req.ip })
       res.json({ email: updated.email })
     } catch (err) {
       if (err?.code === '23505') return res.status(409).json({ error: '이미 다른 계정이 쓰는 이메일이에요', code: 'EMAIL_TAKEN' })
@@ -193,6 +206,7 @@ export function createAuthRouter({
     // 토큰이 나간 뒤 주소가 바뀌었거나 인증이 풀렸으면 그 링크는 더 이상 이 계정을 열 수 없다.
     if (!user.emailVerifiedAt || normalizeEmail(user.email ?? '') !== found.email) return res.status(400).json(INVALID_TOKEN)
     await users.updatePassword(user.id, newPassword)
+    authEvents.record('password_reset', { userId: user.id, ip: req.ip })
     await emailTokens.revokeAll(user.id)
     await sessions.deleteUserSessions(user.id)
     await sessions.evictUser(user.id)

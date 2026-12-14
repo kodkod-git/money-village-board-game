@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest'
+import { LEGAL_VERSIONS } from '../../shared/legalVersions.js'
 import { createAuthMiddleware, requireRole, requireSameOrigin, isStaff, toAdminContext } from './middleware.js'
 
 function mockRes() {
@@ -122,5 +123,37 @@ describe('requireSameOrigin', () => {
     guard({ method: 'DELETE', headers: { origin: 'https://evil.com', host: 'app.com' } }, res, vi.fn())
     expect(res.statusCode).toBe(403)
     expect(res.body.code).toBe('BAD_ORIGIN')
+  })
+})
+
+function runMw(mw, user) {
+  const res = { status: vi.fn(() => res), json: vi.fn(() => res) }
+  const next = vi.fn()
+  mw({ user }, res, next)
+  return { res, next }
+}
+
+const SIGNED = { id: 'u', role: 'member', selfSignup: true, emailVerifiedAt: 't', termsVersion: LEGAL_VERSIONS.terms, privacyVersion: LEGAL_VERSIONS.privacy }
+
+describe('requireRole과 가입 회원 상태', () => {
+  it('미인증 가입 회원은 403 EMAIL_UNVERIFIED, allowPending이면 통과', () => {
+    const user = { ...SIGNED, emailVerifiedAt: null }
+    const blocked = runMw(requireRole('member'), user)
+    expect(blocked.res.status).toHaveBeenCalledWith(403)
+    expect(blocked.res.json).toHaveBeenCalledWith(expect.objectContaining({ code: 'EMAIL_UNVERIFIED' }))
+    expect(runMw(requireRole('member', { allowPending: true }), user).next).toHaveBeenCalled()
+  })
+
+  it('재동의가 필요하면 403 CONSENT_REQUIRED', () => {
+    const { res } = runMw(requireRole('member'), { ...SIGNED, termsVersion: 'old' })
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ code: 'CONSENT_REQUIRED' }))
+  })
+
+  it('마스터가 만든 미인증 교사는 영향이 없다', () => {
+    expect(runMw(requireRole('teacher'), { id: 't', role: 'teacher', selfSignup: false, emailVerifiedAt: null }).next).toHaveBeenCalled()
+  })
+
+  it('상태가 정상인 가입 회원은 통과', () => {
+    expect(runMw(requireRole('member'), SIGNED).next).toHaveBeenCalled()
   })
 })
