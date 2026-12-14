@@ -5,13 +5,14 @@ import { requireRole } from './middleware.js'
 import { setSessionCookie, clearSessionCookie } from './cookies.js'
 import { SHORT_SESSION_MS, LONG_SESSION_MS } from './sessions.js'
 import {
-  buildEmailLink, verifyEmailMail, changeEmailMail, emailChangeNoticeMail,
+  buildEmailLink, verifyEmailMail, changeEmailMail, emailChangeNoticeMail, resetPasswordMail,
 } from '../mail/templates.js'
 
 const pass = (_req, _res, next) => next()
 const MAIL_FAILED = { error: '메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요', code: 'MAIL_FAILED' }
 const INVALID_TOKEN = { error: '링크가 만료되었거나 올바르지 않아요', code: 'INVALID_TOKEN' }
 const ALREADY_VERIFIED = { error: '이미 인증된 이메일입니다', code: 'ALREADY_VERIFIED' }
+const RESET_REQUESTED = { message: '가입된 인증 이메일이면 재설정 메일을 보냈어요' }
 
 function mailErrorDetail(err) {
   return err?.status ?? err?.message ?? err
@@ -150,6 +151,39 @@ export function createAuthRouter({
       if (err?.code === '23505') return res.status(409).json({ error: '이미 다른 계정이 쓰는 이메일이에요', code: 'EMAIL_TAKEN' })
       throw err
     }
+  })
+
+  // 활성 계정이고 인증된 이메일일 때만 실제로 보낸다.
+  async function sendResetMail(email) {
+    const user = await users.findActiveByEmail(email)
+    if (!user || !user.emailVerifiedAt) return
+    const token = await emailTokens.issue(user.id, 'reset_password', user.email)
+    const link = buildEmailLink(appOrigin, '/reset-password', token)
+    await mailer.send({ to: user.email, ...resetPasswordMail({ link }) })
+  }
+
+  // 가입 여부와 관계없이 같은 202. 응답을 먼저 보내고 발송은 기다리지 않는다 (응답 시간으로 가입 여부를 알 수 없게).
+  router.post('/password-reset/request', ...resetRequestLimiters, (req, res) => {
+    const { email } = req.body ?? {}
+    if (!isValidEmail(email)) return res.status(400).json({ error: '이메일 형식이 올바르지 않습니다' })
+    res.status(202).json(RESET_REQUESTED)
+    sendResetMail(email).catch(err => console.error('password reset mail failed:', mailErrorDetail(err)))
+  })
+
+  router.post('/password-reset/confirm', tokenLimiter, async (req, res) => {
+    const { token, newPassword } = req.body ?? {}
+    // 토큰을 쓰기 전에 확인해, 비밀번호를 잘못 입력해도 링크가 소모되지 않게 한다.
+    if (typeof newPassword !== 'string' || newPassword.length < MIN_PASSWORD_LENGTH) {
+      return res.status(400).json({ error: `새 비밀번호는 ${MIN_PASSWORD_LENGTH}자 이상이어야 합니다` })
+    }
+    const found = await emailTokens.consume(token, 'reset_password')
+    if (!found) return res.status(400).json(INVALID_TOKEN)
+    const user = await users.getUser(found.userId)
+    if (!user || user.deactivatedAt) return res.status(400).json(INVALID_TOKEN)
+    await users.updatePassword(user.id, newPassword)
+    await sessions.deleteUserSessions(user.id)
+    await sessions.evictUser(user.id)
+    res.status(204).end()
   })
 
   return router

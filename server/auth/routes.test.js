@@ -296,6 +296,129 @@ describe('POST /api/auth/email/verify', () => {
   })
 })
 
+// 재설정 요청은 응답한 뒤에 메일을 보낸다. "보내지 않음"을 확인하려면 잠깐 기다린다.
+function settle() {
+  return new Promise(resolve => setTimeout(resolve, 30))
+}
+
+async function verifiedUser(fields = {}) {
+  const user = await app.users.createUser({ username: 'kim', email: 'kim@x.com', password: 'password-1', ...fields })
+  await app.users.confirmEmail(user.id, user.email)
+  return user
+}
+
+describe('POST /api/auth/password-reset/request', () => {
+  const OK_BODY = { message: '가입된 인증 이메일이면 재설정 메일을 보냈어요' }
+
+  it('인증된 이메일이면 202와 재설정 메일 1통', async () => {
+    app = await startAuthApp()
+    await verifiedUser()
+    const res = await app.request('POST', '/api/auth/password-reset/request', { body: { email: 'KIM@x.com' } })
+    expect(res.status).toBe(202)
+    expect(res.body).toEqual(OK_BODY)
+    await vi.waitFor(() => expect(app.mailer.sent).toHaveLength(1))
+    expect(app.mailer.sent[0].to).toBe('kim@x.com')
+    expect(app.mailer.sent[0].text).toContain('http://localhost:5173/reset-password?token=')
+  })
+
+  it.each(['없는 계정', '미인증 이메일', '비활성 계정'])('%s도 같은 202이고 메일은 없다', async kind => {
+    app = await startAuthApp()
+    if (kind === '미인증 이메일') await app.users.createUser({ email: 'kim@x.com', password: 'password-1' })
+    if (kind === '비활성 계정') await app.users.deactivate((await verifiedUser()).id)
+    const res = await app.request('POST', '/api/auth/password-reset/request', { body: { email: 'kim@x.com' } })
+    expect(res.status).toBe(202)
+    expect(res.body).toEqual(OK_BODY)
+    await settle()
+    expect(app.mailer.sent).toHaveLength(0)
+  })
+
+  it('발송이 실패해도 202', async () => {
+    app = await startAuthApp()
+    await verifiedUser()
+    vi.spyOn(app.mailer, 'send').mockRejectedValue(new Error('down'))
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const res = await app.request('POST', '/api/auth/password-reset/request', { body: { email: 'kim@x.com' } })
+    await settle()
+    spy.mockRestore()
+    expect(res.status).toBe(202)
+  })
+
+  it('형식이 틀리면 400', async () => {
+    app = await startAuthApp()
+    for (const email of ['bad', 123, undefined]) {
+      expect((await app.request('POST', '/api/auth/password-reset/request', { body: { email } })).status).toBe(400)
+    }
+  })
+
+  it('같은 IP·이메일 제한을 넘으면 429', async () => {
+    app = await startAuthApp({ resetRequestLimiters: [createLimiter({ key: 'ip+email', limit: 1, skipSuccessful: false })] })
+    const send = () => app.request('POST', '/api/auth/password-reset/request', { body: { email: 'kim@x.com' } })
+    expect((await send()).status).toBe(202)
+    expect((await send()).status).toBe(429)
+  })
+})
+
+describe('POST /api/auth/password-reset/confirm', () => {
+  async function requestResetToken() {
+    await verifiedUser()
+    await app.request('POST', '/api/auth/password-reset/request', { body: { email: 'kim@x.com' } })
+    await vi.waitFor(() => expect(app.mailer.sent).toHaveLength(1))
+    return tokenFrom(app.mailer.sent[0])
+  }
+
+  it('비밀번호를 바꾸고 그 계정의 세션을 모두 지운다', async () => {
+    app = await startAuthApp()
+    const token = await requestResetToken()
+    const login = await app.request('POST', '/api/auth/login', { body: { login: 'kim', password: 'password-1' } })
+    await app.request('GET', '/api/auth/me', { cookie: login.cookie }) // 캐시를 채운다
+    const res = await app.request('POST', '/api/auth/password-reset/confirm', { body: { token, newPassword: 'new-password-1' } })
+    expect(res.status).toBe(204)
+    expect((await app.request('GET', '/api/auth/me', { cookie: login.cookie })).status).toBe(401)
+    expect((await app.request('POST', '/api/auth/login', { body: { login: 'kim', password: 'password-1' } })).status).toBe(401)
+    expect((await app.request('POST', '/api/auth/login', { body: { login: 'kim', password: 'new-password-1' } })).status).toBe(200)
+  })
+
+  it('짧은 비밀번호는 400이고 토큰은 소모되지 않는다', async () => {
+    app = await startAuthApp()
+    const token = await requestResetToken()
+    const short = await app.request('POST', '/api/auth/password-reset/confirm', { body: { token, newPassword: 'short' } })
+    expect(short.status).toBe(400)
+    expect(short.body.code).toBeUndefined()
+    const ok = await app.request('POST', '/api/auth/password-reset/confirm', { body: { token, newPassword: 'new-password-1' } })
+    expect(ok.status).toBe(204)
+  })
+
+  it('같은 토큰을 두 번 쓰면 400 INVALID_TOKEN', async () => {
+    app = await startAuthApp()
+    const token = await requestResetToken()
+    await app.request('POST', '/api/auth/password-reset/confirm', { body: { token, newPassword: 'new-password-1' } })
+    const again = await app.request('POST', '/api/auth/password-reset/confirm', { body: { token, newPassword: 'new-password-2' } })
+    expect(again.status).toBe(400)
+    expect(again.body.code).toBe('INVALID_TOKEN')
+  })
+
+  it('이메일 인증 토큰으로는 재설정할 수 없다', async () => {
+    app = await startAuthApp()
+    const { cookie } = await app.loginAs({ email: 'kim@x.com' })
+    await app.request('POST', '/api/auth/email/verify/send', { cookie })
+    const res = await app.request('POST', '/api/auth/password-reset/confirm', {
+      body: { token: tokenFrom(app.mailer.sent[0]), newPassword: 'new-password-1' },
+    })
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('INVALID_TOKEN')
+  })
+
+  it('토큰을 받은 뒤 계정이 비활성되면 400 INVALID_TOKEN', async () => {
+    app = await startAuthApp()
+    const token = await requestResetToken()
+    const user = await app.users.findActiveByEmail('kim@x.com')
+    await app.users.deactivate(user.id)
+    const res = await app.request('POST', '/api/auth/password-reset/confirm', { body: { token, newPassword: 'new-password-1' } })
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('INVALID_TOKEN')
+  })
+})
+
 describe('오류 처리', () => {
   it('핸들러가 던지면 JSON 500', async () => {
     app = await startAuthApp()
