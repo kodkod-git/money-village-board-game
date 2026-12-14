@@ -31,6 +31,11 @@ export function createEmailTokenService({ db, now = () => Date.now() }) {
       return db.consumeEmailToken(hashToken(token), purpose, nowIso())
     },
 
+    // 비밀번호가 바뀌거나 이메일을 지웠을 때, 그 계정에 나가 있는 링크를 모두 무효로 한다.
+    async revokeAll(userId) {
+      for (const purpose of Object.keys(TOKEN_TTL_MS)) await db.deleteUnusedEmailTokens(userId, purpose)
+    },
+
     async pruneExpired() {
       await db.deleteExpiredEmailTokens(nowIso())
     },

@@ -95,6 +95,15 @@ describe('PUT /api/auth/me/password', () => {
     expect(res.body.code).toBe('WRONG_PASSWORD')
   })
 
+  it('비밀번호를 바꾸면 대기 중인 이메일 링크가 무효', async () => {
+    app = await startAuthApp()
+    const { cookie } = await app.loginAs({ username: 'kim' })
+    await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'kim@x.com', currentPassword: 'password-1' } })
+    const pending = tokenFrom(app.mailer.sent[0])
+    expect((await app.request('PUT', '/api/auth/me/password', { cookie, body: { currentPassword: 'password-1', newPassword: 'new-password-1' } })).status).toBe(204)
+    expect((await app.request('POST', '/api/auth/email/verify', { body: { token: pending } })).status).toBe(400)
+  })
+
   it('새 비밀번호가 8자 미만이면 400, 비로그인이면 401', async () => {
     app = await startAuthApp()
     const { cookie } = await app.loginAs({ username: 'kim' })
@@ -107,7 +116,7 @@ describe('PUT /api/auth/me/email', () => {
   it('새 주소는 바로 바뀌지 않고 202, 새 주소로 인증 메일을 보낸다', async () => {
     app = await startAuthApp()
     const { cookie } = await app.loginAs({ username: 'kim' })
-    const res = await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'Kim@X.com' } })
+    const res = await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'Kim@X.com', currentPassword: 'password-1' } })
     expect(res.status).toBe(202)
     expect(res.body).toEqual({ pendingEmail: 'kim@x.com' })
     expect((await app.request('GET', '/api/auth/me', { cookie })).body.user.email).toBeNull()
@@ -120,7 +129,7 @@ describe('PUT /api/auth/me/email', () => {
     app = await startAuthApp()
     const { cookie } = await app.loginAs({ username: 'kim' })
     await app.request('GET', '/api/auth/me', { cookie }) // 캐시를 채운다
-    await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'kim@x.com' } })
+    await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'kim@x.com', currentPassword: 'password-1' } })
     await app.request('POST', '/api/auth/email/verify', { body: { token: tokenFrom(app.mailer.sent[0]) } })
     const me = (await app.request('GET', '/api/auth/me', { cookie })).body.user
     expect(me.email).toBe('kim@x.com')
@@ -130,7 +139,7 @@ describe('PUT /api/auth/me/email', () => {
   it('지금 주소가 있으면 그 주소로 변경 알림도 보낸다', async () => {
     app = await startAuthApp()
     const { cookie } = await app.loginAs({ email: 'old@x.com' })
-    await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'new@x.com' } })
+    await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'new@x.com', currentPassword: 'password-1' } })
     expect(app.mailer.sent.map(m => m.to)).toEqual(['new@x.com', 'old@x.com'])
     expect(app.mailer.sent[1].text).toContain('new@x.com')
   })
@@ -141,7 +150,7 @@ describe('PUT /api/auth/me/email', () => {
     const realSend = app.mailer.send
     vi.spyOn(app.mailer, 'send').mockImplementation(mail => (mail.to === 'old@x.com' ? Promise.reject(new Error('down')) : realSend(mail)))
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const res = await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'new@x.com' } })
+    const res = await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'new@x.com', currentPassword: 'password-1' } })
     spy.mockRestore()
     expect(res.status).toBe(202)
   })
@@ -170,7 +179,7 @@ describe('PUT /api/auth/me/email', () => {
     await app.users.createUser({ email: 'taken@x.com', password: 'password-1' })
     const { cookie } = await app.loginAs({ username: 'kim' })
     expect((await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'bad' } })).status).toBe(400)
-    expect((await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'TAKEN@x.com' } })).status).toBe(202)
+    expect((await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'TAKEN@x.com', currentPassword: 'password-1' } })).status).toBe(202)
     const res = await app.request('POST', '/api/auth/email/verify', { body: { token: tokenFrom(app.mailer.sent.at(-1)) } })
     expect(res.status).toBe(409)
     expect(res.body.code).toBe('EMAIL_TAKEN')
@@ -181,10 +190,46 @@ describe('PUT /api/auth/me/email', () => {
     const { cookie } = await app.loginAs({ username: 'kim' })
     vi.spyOn(app.mailer, 'send').mockRejectedValue(new Error('down'))
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const res = await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'kim@x.com' } })
+    const res = await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'kim@x.com', currentPassword: 'password-1' } })
     spy.mockRestore()
     expect(res.status).toBe(503)
     expect(res.body.code).toBe('MAIL_FAILED')
+  })
+
+  it('새 주소로 바꿀 때 현재 비밀번호가 없으면 400 PASSWORD_REQUIRED, 틀리면 400 WRONG_PASSWORD, 메일은 없다', async () => {
+    app = await startAuthApp()
+    const { cookie } = await app.loginAs({ username: 'kim' })
+    const missing = await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'kim@x.com' } })
+    expect(missing.status).toBe(400)
+    expect(missing.body.code).toBe('PASSWORD_REQUIRED')
+    const wrong = await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'kim@x.com', currentPassword: 'nope-nope' } })
+    expect(wrong.status).toBe(400)
+    expect(wrong.body.code).toBe('WRONG_PASSWORD')
+    expect(app.mailer.sent).toHaveLength(0)
+  })
+
+  it('같은 주소로 다시 보낼 때는 비밀번호를 묻지 않는다', async () => {
+    app = await startAuthApp()
+    const { cookie } = await app.loginAs({ email: 'kim@x.com' })
+    expect((await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'kim@x.com' } })).status).toBe(202)
+  })
+
+  it('B로 바꾸겠다고 한 뒤 C로 다시 요청하면 B 링크는 무효', async () => {
+    app = await startAuthApp()
+    const { cookie } = await app.loginAs({ username: 'kim' })
+    await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'b@x.com', currentPassword: 'password-1' } })
+    const linkB = tokenFrom(app.mailer.sent[0])
+    await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'c@x.com', currentPassword: 'password-1' } })
+    expect((await app.request('POST', '/api/auth/email/verify', { body: { token: linkB } })).status).toBe(400)
+  })
+
+  it('이메일을 지우면 대기 중인 인증 링크도 무효', async () => {
+    app = await startAuthApp()
+    const { cookie } = await app.loginAs({ username: 'kim' })
+    await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'kim@x.com', currentPassword: 'password-1' } })
+    const pending = tokenFrom(app.mailer.sent[0])
+    await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: '' } })
+    expect((await app.request('POST', '/api/auth/email/verify', { body: { token: pending } })).status).toBe(400)
   })
 
   it('아이디가 없는 계정은 이메일을 지울 수 없다', async () => {
@@ -404,6 +449,26 @@ describe('POST /api/auth/password-reset/confirm', () => {
     const res = await app.request('POST', '/api/auth/password-reset/confirm', {
       body: { token: tokenFrom(app.mailer.sent[0]), newPassword: 'new-password-1' },
     })
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('INVALID_TOKEN')
+  })
+
+  it('재설정하면 대기 중인 이메일 변경 링크도 무효', async () => {
+    app = await startAuthApp()
+    const token = await requestResetToken()
+    const login = await app.request('POST', '/api/auth/login', { body: { login: 'kim', password: 'password-1' } })
+    await app.request('PUT', '/api/auth/me/email', { cookie: login.cookie, body: { email: 'evil@x.com', currentPassword: 'password-1' } })
+    const pending = tokenFrom(app.mailer.sent.at(-2)) // 새 주소 인증 메일 (마지막은 이전 주소 알림)
+    expect((await app.request('POST', '/api/auth/password-reset/confirm', { body: { token, newPassword: 'new-password-1' } })).status).toBe(204)
+    expect((await app.request('POST', '/api/auth/email/verify', { body: { token: pending } })).status).toBe(400)
+  })
+
+  it('재설정 링크가 나간 뒤 이메일이 바뀌면 그 링크는 무효', async () => {
+    app = await startAuthApp()
+    const token = await requestResetToken()
+    const user = await app.users.findActiveByEmail('kim@x.com')
+    await app.users.confirmEmail(user.id, 'new@x.com')
+    const res = await app.request('POST', '/api/auth/password-reset/confirm', { body: { token, newPassword: 'new-password-1' } })
     expect(res.status).toBe(400)
     expect(res.body.code).toBe('INVALID_TOKEN')
   })

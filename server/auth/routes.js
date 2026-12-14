@@ -95,6 +95,7 @@ export function createAuthRouter({
       return res.status(400).json({ error: '현재 비밀번호가 올바르지 않습니다', code: 'WRONG_PASSWORD' })
     }
     await users.updatePassword(req.user.id, newPassword)
+    await emailTokens.revokeAll(req.user.id)
     await sessions.deleteUserSessions(req.user.id, { exceptToken: req.sessionToken })
     await sessions.evictUser(req.user.id)
     res.status(204).end()
@@ -107,6 +108,7 @@ export function createAuthRouter({
     if (email === '') {
       if (!req.user.username) return res.status(400).json({ error: '아이디가 없는 계정은 이메일을 지울 수 없습니다' })
       const updated = await users.updateEmail(req.user.id, null)
+      await emailTokens.revokeAll(req.user.id)
       await sessions.evictUser(req.user.id)
       return res.json({ user: publicUser(updated) })
     }
@@ -117,6 +119,14 @@ export function createAuthRouter({
       if (req.user.emailVerifiedAt) return res.status(400).json(ALREADY_VERIFIED)
       if (!(await sendVerifyMail(res, req.user, nextEmail, verifyEmailMail))) return
       return res.status(202).json({ pendingEmail: nextEmail })
+    }
+    // 이메일은 비밀번호 재설정 수단이므로, 세션만 가진 사람이 주소를 바꾸지 못하게 현재 비밀번호를 확인한다.
+    const { currentPassword } = req.body
+    if (typeof currentPassword !== 'string' || currentPassword.length === 0) {
+      return res.status(400).json({ error: '현재 비밀번호를 입력해주세요', code: 'PASSWORD_REQUIRED' })
+    }
+    if (!(await users.verifyPassword(req.user.id, currentPassword))) {
+      return res.status(400).json({ error: '현재 비밀번호가 올바르지 않습니다', code: 'WRONG_PASSWORD' })
     }
     if (!(await sendVerifyMail(res, req.user, nextEmail, changeEmailMail))) return
     if (currentEmail) {
@@ -180,7 +190,10 @@ export function createAuthRouter({
     if (!found) return res.status(400).json(INVALID_TOKEN)
     const user = await users.getUser(found.userId)
     if (!user || user.deactivatedAt) return res.status(400).json(INVALID_TOKEN)
+    // 토큰이 나간 뒤 주소가 바뀌었거나 인증이 풀렸으면 그 링크는 더 이상 이 계정을 열 수 없다.
+    if (!user.emailVerifiedAt || normalizeEmail(user.email ?? '') !== found.email) return res.status(400).json(INVALID_TOKEN)
     await users.updatePassword(user.id, newPassword)
+    await emailTokens.revokeAll(user.id)
     await sessions.deleteUserSessions(user.id)
     await sessions.evictUser(user.id)
     res.status(204).end()

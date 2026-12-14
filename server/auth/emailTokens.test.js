@@ -73,6 +73,17 @@ describe('createEmailTokenService', () => {
     expect([...db._emailTokens.values()].map(t => t.purpose)).toEqual(['verify_email'])
   })
 
+  it('revokeAll은 그 계정의 미사용 토큰을 모든 목적에서 지운다 (다른 계정은 그대로)', async () => {
+    const { tokens } = setup()
+    const verify = await tokens.issue('u1', 'verify_email', 'a@x.com')
+    const reset = await tokens.issue('u1', 'reset_password', 'a@x.com')
+    const other = await tokens.issue('u2', 'verify_email', 'b@x.com')
+    await tokens.revokeAll('u1')
+    expect(await tokens.consume(verify, 'verify_email')).toBeNull()
+    expect(await tokens.consume(reset, 'reset_password')).toBeNull()
+    expect(await tokens.consume(other, 'verify_email')).not.toBeNull()
+  })
+
   it('모르는 목적이면 발급하지 않는다', async () => {
     const { tokens } = setup()
     await expect(tokens.issue('u1', 'other', 'a@x.com')).rejects.toThrow('purpose')

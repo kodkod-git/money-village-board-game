@@ -102,6 +102,7 @@ ALTER TABLE boardgame.user_email_tokens ENABLE ROW LEVEL SECURITY;
   2. `crypto.randomBytes(32).toString('base64url')`
   3. `insertEmailToken({ id: hashToken(token), ... })` (`hashToken`은 `sessions.js`의 것을 쓴다)
 - `consume(token, purpose)` → `{ userId, email }` 또는 `null`. 문자열이 아니거나 길이가 43자가 아니거나 base64url 문자가 아니면 DB를 읽지 않고 `null`.
+- `revokeAll(userId)`: 그 계정의 미사용 토큰을 모든 목적에서 지운다. 비밀번호 변경·재설정, 이메일 지우기 때 부른다.
 - `pruneExpired()`: `deleteExpiredEmailTokens`. `server/index.js`에서 서버 시작 때 세션 정리(`sessions.pruneExpired`)와 함께 부른다.
 
 ### 3.4 계정 서비스 (`server/auth/users.js`)
@@ -122,15 +123,16 @@ ALTER TABLE boardgame.user_email_tokens ENABLE ROW LEVEL SECURITY;
 | --- | --- | --- | --- |
 | `POST /email/verify/send` | 필요 | — | 내 현재 이메일로 `verifyEmailMail`을 보낸다. 202. 이메일이 없으면 400 `NO_EMAIL`, 이미 인증됐으면 400 `ALREADY_VERIFIED`, 발송 실패 503 `MAIL_FAILED` |
 | `POST /email/verify` | 불필요 | `{ token }` | `consume(token, 'verify_email')` → 계정이 없거나 비활성이면 400 → `confirmEmail` → `sessions.evictUser` → 200 `{ email }`. 토큰이 틀리거나 만료·사용됐으면 400 `INVALID_TOKEN`. 주소를 다른 계정이 쓰고 있으면 409 `EMAIL_TAKEN` |
-| `PUT /me/email` | 필요 | `{ email }` | 4.2 |
+| `PUT /me/email` | 필요 | `{ email, currentPassword? }` | 4.2 |
 | `POST /password-reset/request` | 불필요 | `{ email }` | 4.3 |
 | `POST /password-reset/confirm` | 불필요 | `{ token, newPassword }` | 4.4 |
 
 ### 4.2 `PUT /me/email` (1-A 동작 변경)
 
-- `email === ''`(지우기): 지금처럼 아이디가 있는 계정만 가능. 바로 지우고 인증 상태도 비운다. 200 `{ user }`.
+- `email === ''`(지우기): 지금처럼 아이디가 있는 계정만 가능. 바로 지우고 인증 상태도 비운다. 200 `{ user }`. 그 계정의 미사용 토큰도 모두 지운다(`revokeAll`).
 - 형식이 틀리면 400 (지금과 같음).
 - 새 주소(정규화 후 지금 주소와 다름): 바로 바꾸지 않는다.
+  0. 본문의 `currentPassword`를 확인한다. 없으면 400 `PASSWORD_REQUIRED`, 틀리면 400 `WRONG_PASSWORD`. 이메일은 비밀번호 재설정 수단이므로, 세션만 가진 사람이 주소를 바꿔 계정을 가져가지 못하게 하기 위해서다. 같은 주소로 다시 보내기와 지우기는 묻지 않는다.
   1. `issue(userId, 'verify_email', newEmail)` → `changeEmailMail`을 새 주소로 보낸다. 실패하면 503 `MAIL_FAILED`.
   2. 지금 주소가 있으면 `emailChangeNoticeMail`을 지금 주소로 보낸다. 이 알림의 실패는 로그만 남긴다.
   3. 202 `{ pendingEmail }`.
@@ -150,7 +152,8 @@ ALTER TABLE boardgame.user_email_tokens ENABLE ROW LEVEL SECURITY;
 1. `newPassword`가 `MIN_PASSWORD_LENGTH` 미만이면 400. **토큰을 쓰기 전에** 확인해 링크가 소모되지 않게 한다.
 2. `consume(token, 'reset_password')` → 없으면 400 `INVALID_TOKEN`.
 3. 계정이 없거나 비활성이면 400 `INVALID_TOKEN`.
-4. `updatePassword` → `sessions.deleteUserSessions(userId)`(예외 없이 전부) → `sessions.evictUser(userId)` → 204.
+3-1. 계정의 이메일이 인증 상태가 아니거나 토큰의 주소와 다르면 400 `INVALID_TOKEN`(링크가 나간 뒤 주소가 바뀐 경우).
+4. `updatePassword` → `emailTokens.revokeAll(userId)` → `sessions.deleteUserSessions(userId)`(예외 없이 전부) → `sessions.evictUser(userId)` → 204.
 
 ### 4.5 요청 제한
 
@@ -185,6 +188,7 @@ ALTER TABLE boardgame.user_email_tokens ENABLE ROW LEVEL SECURITY;
 
 ### 5.2 관리자 설정 (`src/pages/AdminSettings.jsx`의 `EmailForm`)
 
+- 새 주소로 바꿀 때 쓰는 '비밀번호 확인' 칸(현재 비밀번호).
 - 이메일 칸 옆에 "인증됨" / "미인증" 표시.
 - 미인증이면 "인증 메일 보내기" 버튼 → `POST /api/auth/email/verify/send` → "메일을 보냈어요. 메일함을 확인해 주세요".
 - 새 주소 저장 결과가 202이면 "새 주소로 인증 메일을 보냈어요. 메일의 링크를 누르면 바뀌어요"를 보여 주고, 칸에는 지금 주소를 그대로 둔다.
