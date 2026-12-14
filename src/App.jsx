@@ -42,12 +42,12 @@ export default function App() {
             <Route path="/contact" element={<ContactPage />} />
           </Route>
           <Route path="/game" element={<RouteGate level="classOrMember"><LandingPage /></RouteGate>} />
-          <Route path="/join-code" element={<RouteGate level="classOrMember"><TeamCodeInput /></RouteGate>} />
+          <Route path="/join-code" element={<RouteGate level="classOrTeacher"><TeamCodeInput /></RouteGate>} />
           <Route path="/join" element={<JoinGate><NameInput /></JoinGate>} />
-          <Route path="/select" element={<RouteGate level="classOrMember"><CharacterSelect /></RouteGate>} />
-          <Route path="/lobby" element={<RouteGate level="classOrMember"><Lobby /></RouteGate>} />
-          <Route path="/team/:code" element={<RouteGate level="classOrMember"><Team /></RouteGate>} />
-          <Route path="/team/:code/individual" element={<RouteGate level="classOrMember"><IndividualPage /></RouteGate>} />
+          <Route path="/select" element={<RouteGate level="classOrTeacher"><CharacterSelect /></RouteGate>} />
+          <Route path="/lobby" element={<RouteGate level="classOrTeacher"><Lobby /></RouteGate>} />
+          <Route path="/team/:code" element={<RouteGate level="classOrTeacher"><Team /></RouteGate>} />
+          <Route path="/team/:code/individual" element={<RouteGate level="classOrTeacher"><IndividualPage /></RouteGate>} />
           <Route path="/ranking" element={<RouteGate level="member"><RankingPage /></RouteGate>} />
           <Route path="/ranking/official" element={<RouteGate level="classOrMember"><OfficialRankingPage /></RouteGate>} />
           <Route path="/result/:sessionId" element={<RankingPage />} />

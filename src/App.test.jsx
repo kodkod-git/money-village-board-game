@@ -7,6 +7,7 @@ import { TestAuthProvider } from './auth/AuthProvider'
 import { TestClassPassProvider } from './auth/ClassPassProvider'
 
 const MEMBER = { id: 'p1', username: 'p', email: null, displayName: null, role: 'member' }
+const TEACHER = { id: 't1', username: 't', email: null, displayName: null, role: 'teacher' }
 
 function renderAt(path, { user = null, classPass = null } = {}) {
   return render(
@@ -72,6 +73,22 @@ describe('App routing', () => {
   it('입장권 없이 /lobby에 오면 QR 안내를 보여 준다', async () => {
     renderAt('/lobby?classId=c1')
     expect(await screen.findByText('선생님이 보여 주는 QR을 찍어 주세요')).toBeInTheDocument()
+  })
+
+  it('입장권 없는 회원이 /join-code에 오면 수업 안내를 보여 준다', async () => {
+    renderAt('/join-code', { user: MEMBER })
+    expect(await screen.findByRole('heading', { name: '게임은 수업에서 참여해요' })).toBeInTheDocument()
+  })
+
+  it('입장권 없는 회원도 /game 첫 화면은 열린다', async () => {
+    renderAt('/game', { user: MEMBER })
+    expect(await screen.findByRole('button', { name: '시작하기' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '랭킹 보기' })).toBeInTheDocument()
+  })
+
+  it('교사는 입장권 없이 /join-code를 연다', async () => {
+    renderAt('/join-code', { user: TEACHER })
+    expect(await screen.findByRole('heading', { name: '팀 참여' })).toBeInTheDocument()
   })
 
   it('비로그인도 퀴즈 화면은 열린다', async () => {
