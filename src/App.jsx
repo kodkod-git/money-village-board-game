@@ -24,6 +24,8 @@ const LoginPage = lazy(() => import('./pages/LoginPage'))
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'))
+const TermsPage = lazy(() => import('./pages/legal/TermsPage'))
+const PrivacyPage = lazy(() => import('./pages/legal/PrivacyPage'))
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 const QuizIntro = lazy(() => import('./pages/QuizIntro'))
 const QuizPlay = lazy(() => import('./pages/QuizPlay'))
@@ -60,6 +62,8 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/quiz" element={<QuizIntro />} />
           <Route path="/quiz/play" element={<QuizPlay />} />

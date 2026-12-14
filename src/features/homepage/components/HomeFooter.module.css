@@ -47,3 +47,6 @@
     flex-direction: column;
   }
 }
+
+.legal { margin: 8px 0; font-size: 13px; }
+.legal a { color: inherit; }

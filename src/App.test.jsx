@@ -109,4 +109,9 @@ describe('App routing', () => {
     renderAt('/admin')
     expect(await screen.findByRole('button', { name: '로그인하기' }, { timeout: 5000 })).toBeInTheDocument()
   })
+
+  it.each([['/terms', '이용약관'], ['/privacy', '개인정보 처리방침']])('%s 는 공개로 열린다', async (path, heading) => {
+    renderAt(path)
+    expect(await screen.findByRole('heading', { level: 1, name: heading }, { timeout: 5000 })).toBeInTheDocument()
+  })
 })

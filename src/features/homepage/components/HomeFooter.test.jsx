@@ -41,4 +41,10 @@ describe('HomeFooter', () => {
     expect(screen.queryByText(/특허/)).not.toBeInTheDocument()
     expect(screen.getByText('이메일')).toBeInTheDocument()
   })
+
+  it('이용약관·개인정보 처리방침 링크', () => {
+    render(<HomeFooter footer={FULL} email={CONTACT_EMAIL} />)
+    expect(screen.getByRole('link', { name: '이용약관' })).toHaveAttribute('href', '/terms')
+    expect(screen.getByRole('link', { name: '개인정보 처리방침' })).toHaveAttribute('href', '/privacy')
+  })
 })

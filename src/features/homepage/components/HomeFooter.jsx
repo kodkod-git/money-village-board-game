@@ -24,6 +24,11 @@ export default function HomeFooter({ footer, email }) {
             ))}
           </dl>
         )}
+        <nav className={styles.legal} aria-label="약관">
+          <a href="/terms">이용약관</a>
+          <span aria-hidden="true"> · </span>
+          <a href="/privacy">개인정보 처리방침</a>
+        </nav>
         {footer.patent && <p className={styles.patent}>{footer.patent}</p>}
         {footer.copyright && <p className={styles.copyright}>{footer.copyright}</p>}
       </div>
