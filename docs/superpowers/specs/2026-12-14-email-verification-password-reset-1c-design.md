@@ -80,7 +80,7 @@ ALTER TABLE boardgame.user_email_tokens ENABLE ROW LEVEL SECURITY;
 ```
 
 - 정책은 두지 않는다. 서비스 롤만 접근한다 (`2026-12-10-users-and-sessions.sql`의 `user_sessions`와 같은 GRANT·RLS 구문).
-- `supabase/schema.sql`에도 같은 내용을 반영한다.
+- `supabase/schema.sql`에는 1-A 인증 테이블도 들어 있지 않으므로 반영하지 않는다. 마이그레이션 파일이 기준이다.
 
 ### 3.2 저장소 어댑터
 
@@ -179,7 +179,7 @@ ALTER TABLE boardgame.user_email_tokens ENABLE ROW LEVEL SECURITY;
 | `/reset-password` | `src/pages/ResetPasswordPage.jsx` | 새 비밀번호 두 번 입력(8자 이상, 같아야 함) → 성공 "비밀번호를 바꿨어요" + `/login` 링크. 400 `INVALID_TOKEN`이면 "링크가 만료되었어요" + `/forgot-password` 링크 |
 | `/verify-email` | `src/pages/VerifyEmailPage.jsx` | 열리면 바로 `POST /api/auth/email/verify` → 성공 "이메일을 인증했어요". 실패 "링크가 만료되었어요", 409면 "이미 다른 계정이 쓰는 주소예요". 로그인 상태면 "인증 메일 다시 보내기" 버튼 |
 
-- 두 링크 화면은 처음 그릴 때 `?token=`을 읽어 상태에 담고, 바로 `navigate(pathname, { replace: true })`로 주소창에서 지운 뒤 POST한다. 토큰이 없으면 "링크가 올바르지 않아요".
+- 두 링크 화면은 처음 그릴 때 `?token=`을 읽어 상태에 담고, 바로 `navigate(pathname, { replace: true })`로 주소창에서 지운 뒤 POST한다. 토큰이 없으면 `/verify-email`은 "링크가 올바르지 않아요", `/reset-password`는 "링크가 만료되었어요"(다시 받기 링크)를 보여 준다.
 - `/verify-email` 성공 후 로그인 상태면 `AuthProvider.refresh()`로 사용자 정보를 다시 받는다.
 - `/login`(`LoginPage.jsx`)에 "비밀번호를 잊었어요" 링크(`/forgot-password`)를 추가한다.
 
