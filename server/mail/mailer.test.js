@@ -21,8 +21,24 @@ describe('createMailer', () => {
       method: 'POST',
       headers: { Authorization: 'Bearer k1', 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: 'MV <a@b.c>', to: ['kim@x.com'], subject: '제목', text: '본문 https://a.b/c', html: '<p>본문</p>' }),
+      signal: expect.any(AbortSignal),
     })
     expect(mailer.sent).toEqual([])
+  })
+
+  it('resend 호출이 시간 제한을 넘으면 예외', async () => {
+    const fetchImpl = vi.fn((_url, { signal }) => new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason))
+    }))
+    const mailer = createMailer({ config: { mode: 'resend', apiKey: 'k1', from: 'MV <a@b.c>' }, fetchImpl, timeoutMs: 10 })
+    await expect(mailer.send(MAIL)).rejects.toThrow()
+  })
+
+  it('memory 모드는 fetch를 부르지 않는다', async () => {
+    const fetchImpl = vi.fn()
+    const mailer = createMailer({ config: { mode: 'memory' }, fetchImpl, log: () => {} })
+    await mailer.send(MAIL)
+    expect(fetchImpl).not.toHaveBeenCalled()
   })
 
   it('resend 응답이 2xx가 아니면 상태 코드를 담은 예외', async () => {

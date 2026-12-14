@@ -24,6 +24,11 @@ describe('resolveMailConfig', () => {
     expect(() => resolveMailConfig({ ...PROD, APP_ORIGIN: 'http://app.example.com' })).toThrow('https')
   })
 
+  it.each(['https://', 'https://app.example.com/path', 'https://app.example.com?x=1', 'not a url'])(
+    '운영에서 APP_ORIGIN이 주소의 origin 그대로가 아니면 예외 (%s)', value => {
+      expect(() => resolveMailConfig({ ...PROD, APP_ORIGIN: value })).toThrow('APP_ORIGIN')
+    })
+
   it('개발에서는 memory 모드, APP_ORIGIN 기본값은 로컬 Vite 주소', () => {
     const config = resolveMailConfig({ NODE_ENV: 'development' })
     expect(config.mode).toBe('memory')

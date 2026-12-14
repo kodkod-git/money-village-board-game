@@ -7,6 +7,16 @@ function clean(value) {
   return (value ?? '').trim()
 }
 
+// 링크가 정확히 "origin + 경로"가 되도록 경로·쿼리 없는 https origin만 받는다.
+function isHttpsOrigin(value) {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && url.origin === value
+  } catch {
+    return false
+  }
+}
+
 export function resolveMailConfig(env = process.env) {
   const appOrigin = clean(env.APP_ORIGIN).replace(/\/+$/, '')
   if (env.NODE_ENV !== 'production') {
@@ -18,6 +28,6 @@ export function resolveMailConfig(env = process.env) {
     .filter(([, value]) => !value)
     .map(([name]) => name)
   if (missing.length > 0) throw new Error(`${missing.join(', ')} must be set in production`)
-  if (!appOrigin.startsWith('https://')) throw new Error('APP_ORIGIN must start with https:// in production')
+  if (!isHttpsOrigin(appOrigin)) throw new Error('APP_ORIGIN must be an https origin (https://host) in production')
   return { mode: 'resend', apiKey, from, appOrigin }
 }
