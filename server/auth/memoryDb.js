@@ -104,7 +104,7 @@ export function createMemoryAuthDb() {
     // Supabase의 ON DELETE CASCADE처럼 세션·토큰·동의도 함께 지운다.
     async deleteUnverifiedSignupsBefore(iso) {
       for (const [id, u] of users) {
-        if (!u.selfSignup || u.emailVerifiedAt || u.withdrawnAt || !(u.createdAt < iso)) continue
+        if (!u.selfSignup || u.role !== 'member' || u.emailVerifiedAt || u.withdrawnAt || !(u.createdAt < iso)) continue
         users.delete(id)
         for (const [sid, s] of sessions) if (s.userId === id) sessions.delete(sid)
         for (const [tid, t] of emailTokens) if (t.userId === id) emailTokens.delete(tid)

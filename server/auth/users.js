@@ -144,12 +144,16 @@ export function createUserService(db) {
     // kinds: 'age_14' | 'terms' | 'privacy' | 'marketing'. 기록과 함께 사용자 행의 버전 사본을 갱신한다.
     async recordConsents(id, kinds, now = new Date()) {
       const agreedAt = now.toISOString()
+      // age_14 행은 만 14세 확인을 받은 때의 이용약관 버전을 기록한다.
       const versionOf = kind => (kind === 'age_14' ? LEGAL_VERSIONS.terms : LEGAL_VERSIONS[kind])
-      await db.insertConsents(kinds.map(kind => ({ userId: id, kind, version: versionOf(kind), agreedAt })))
+      // 이미 마케팅에 동의한 사람이 다시 동의해도 행을 늘리지 않고 처음 동의 시각을 유지한다.
+      const alreadyMarketing = kinds.includes('marketing') && Boolean((await db.getUserById(id))?.marketingAgreedAt)
+      const rows = kinds.filter(kind => !(kind === 'marketing' && alreadyMarketing))
+      if (rows.length) await db.insertConsents(rows.map(kind => ({ userId: id, kind, version: versionOf(kind), agreedAt })))
       const copy = {}
       if (kinds.includes('terms')) copy.termsVersion = LEGAL_VERSIONS.terms
       if (kinds.includes('privacy')) copy.privacyVersion = LEGAL_VERSIONS.privacy
-      if (kinds.includes('marketing')) copy.marketingAgreedAt = agreedAt
+      if (kinds.includes('marketing') && !alreadyMarketing) copy.marketingAgreedAt = agreedAt
       return Object.keys(copy).length ? db.updateUser(id, copy) : db.getUserById(id)
     },
     async withdrawMarketing(id, now = new Date()) {

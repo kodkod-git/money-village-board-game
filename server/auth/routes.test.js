@@ -318,6 +318,16 @@ describe('POST /api/auth/email/verify', () => {
     expect(resend.body.code).toBe('ALREADY_VERIFIED')
   })
 
+  it('이미 인증된 계정이 주소를 바꿔 인증해도 세션은 유지된다', async () => {
+    app = await startAuthApp()
+    const { user, cookie } = await app.loginAs({ email: 'old@x.com' })
+    await app.users.confirmEmail(user.id, 'old@x.com')
+    await app.sessions.evictUser(user.id)
+    await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'new@x.com', currentPassword: 'password-1' } })
+    expect((await app.request('POST', '/api/auth/email/verify', { body: { token: tokenFrom(app.mailer.sent[0]) } })).status).toBe(200)
+    expect((await app.request('GET', '/api/auth/me', { cookie })).status).toBe(200)
+  })
+
   it('로그인 없이도 인증할 수 있다', async () => {
     app = await startAuthApp()
     const { cookie, user } = await app.loginAs({ email: 'kim@x.com' })

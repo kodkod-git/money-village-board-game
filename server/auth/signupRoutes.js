@@ -19,12 +19,12 @@ function invalid(res, field, error) {
 }
 
 // 주입 항목:
-//   users, emailTokens, mailer, appOrigin   routes.js와 같다
+//   users, emailTokens, sessions, mailer, appOrigin   routes.js와 같다 (sessions는 필수)
 //   authEvents        접속 기록
 //   signupOpen        () => boolean (테스트에서 바꾼다)
 //   signupLimiters    /signup에 순서대로 적용할 미들웨어 배열
 export function createSignupRouter({
-  users, emailTokens, mailer, appOrigin, authEvents = noopAuthEvents,
+  users, emailTokens, sessions, mailer, appOrigin, authEvents = noopAuthEvents,
   signupOpen = () => isSignupOpen(), signupLimiters = [],
 }) {
   const router = express.Router()
@@ -55,8 +55,12 @@ export function createSignupRouter({
       authEvents.record('signup', { userId: created.id, ip })
       return sendVerify(created)
     }
-    if (existing.selfSignup && !existing.emailVerifiedAt && !existing.withdrawnAt) {
+    if (existing.selfSignup && !existing.emailVerifiedAt && !existing.withdrawnAt && !existing.deactivatedAt) {
       const updated = await users.overwriteSignup(existing.id, input)
+      // 이전 입력자(남의 주소로 먼저 가입해 둔 사람)의 세션과 인증 링크를 모두 끊는다.
+      await sessions.deleteUserSessions(existing.id)
+      await sessions.evictUser(existing.id)
+      await emailTokens.revokeAll(existing.id)
       if (!input.marketing && existing.marketingAgreedAt) await users.withdrawMarketing(existing.id)
       await users.recordConsents(existing.id, kinds)
       return sendVerify(updated)

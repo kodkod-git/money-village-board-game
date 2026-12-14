@@ -183,7 +183,7 @@ export function createSupabaseAuthDb(supabase) {
     // 세션·토큰·동의는 ON DELETE CASCADE로 함께 지워진다.
     async deleteUnverifiedSignupsBefore(iso) {
       const { error } = await users().delete()
-        .eq('self_signup', true).is('email_verified_at', null).is('withdrawn_at', null).lt('created_at', iso)
+        .eq('self_signup', true).eq('role', 'member').is('email_verified_at', null).is('withdrawn_at', null).lt('created_at', iso)
       if (error) throw error
     },
   }

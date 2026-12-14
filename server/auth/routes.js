@@ -166,7 +166,10 @@ export function createAuthRouter({
     const user = await users.getUser(found.userId)
     if (!user || user.deactivatedAt) return res.status(400).json(INVALID_TOKEN)
     try {
+      const firstVerification = user.selfSignup && !user.emailVerifiedAt
       const updated = await users.confirmEmail(user.id, found.email)
+      // 가입 계정의 첫 인증: 인증 전에 만들어진 세션은 모두 끊는다 (다시 로그인해야 한다).
+      if (firstVerification) await sessions.deleteUserSessions(user.id)
       await sessions.evictUser(user.id)
       authEvents.record('email_verified', { userId: user.id, ip: req.ip })
       res.json({ email: updated.email })

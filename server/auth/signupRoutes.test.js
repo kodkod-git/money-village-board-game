@@ -80,6 +80,45 @@ describe('POST /api/auth/signup', () => {
     expect(await app.users.verifyLogin('kim@x.com', 'password-2')).toMatchObject({ displayName: '이' })
   })
 
+  it('덮어쓰기 전에 만든 세션은 무효가 된다 (남의 주소로 가입해 둔 세션 탈취 방지)', async () => {
+    app = await startAuthApp()
+    await signup()
+    await waitMail(1)
+    const login = await app.request('POST', '/api/auth/login', { body: { login: 'kim@x.com', password: 'password-1' } })
+    const cookieA = login.cookie
+    expect((await app.request('GET', '/api/auth/me', { cookie: cookieA })).status).toBe(200)
+    await signup({ ...BODY, password: 'password-2' })
+    await waitMail(2)
+    expect((await app.request('GET', '/api/auth/me', { cookie: cookieA })).status).toBe(401)
+    // 덮어쓰기 전에 나간 인증 링크도 쓸 수 없다
+    const oldToken = new URL(app.mailer.sent[0].text.match(/https?:\/\/\S+/)[0]).searchParams.get('token')
+    expect((await app.request('POST', '/api/auth/email/verify', { body: { token: oldToken } })).status).toBe(400)
+  })
+
+  it('처음 인증하면 그 계정의 기존 세션이 끊긴다', async () => {
+    app = await startAuthApp()
+    await signup()
+    await waitMail(1)
+    const cookie = (await app.request('POST', '/api/auth/login', { body: { login: 'kim@x.com', password: 'password-1' } })).cookie
+    expect((await app.request('GET', '/api/auth/me', { cookie })).status).toBe(200)
+    const token = new URL(app.mailer.sent[0].text.match(/https?:\/\/\S+/)[0]).searchParams.get('token')
+    expect((await app.request('POST', '/api/auth/email/verify', { body: { token } })).status).toBe(200)
+    expect((await app.request('GET', '/api/auth/me', { cookie })).status).toBe(401)
+  })
+
+  it('중지된 가입 계정의 주소는 덮어쓰지 않고 "이미 가입된" 메일을 보낸다', async () => {
+    app = await startAuthApp()
+    await signup()
+    await waitMail(1)
+    const existing = await app.users.findByEmail('kim@x.com')
+    await app.users.deactivate(existing.id)
+    await signup({ ...BODY, password: 'password-2' })
+    await waitMail(2)
+    expect(app.mailer.sent[1].subject).toBe('[머니빌리지] 이미 가입된 이메일')
+    expect(await app.users.verifyLogin('kim@x.com', 'password-1')).toBeNull()
+    expect((await app.db.getUserById(existing.id)).passwordHash).toBe(existing.passwordHash)
+  })
+
   it('숨은 칸에 값이 있으면 같은 202, 아무것도 만들지 않는다', async () => {
     app = await startAuthApp()
     const res = await signup({ ...BODY, website: 'http://spam' })

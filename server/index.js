@@ -413,6 +413,7 @@ app.use('/api/auth', createAuthRouter({
 app.use('/api/auth', createSignupRouter({
   users,
   emailTokens,
+  sessions,
   mailer,
   appOrigin: mailConfig.appOrigin,
   authEvents,

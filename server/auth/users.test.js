@@ -235,6 +235,16 @@ describe('가입·동의·탈퇴 서비스', () => {
     ])
   })
 
+  it('이미 마케팅 동의가 있으면 다시 동의해도 기록을 늘리지 않는다', async () => {
+    const { db, users } = setup()
+    const user = await users.createSignupUser({ email: 'a@x.com', password: 'password-1', displayName: '김' })
+    const first = new Date('2026-12-21T00:00:00Z')
+    await users.recordConsents(user.id, ['marketing'], first)
+    const again = await users.recordConsents(user.id, ['marketing'], new Date('2026-12-22T00:00:00Z'))
+    expect(db._consents.filter(c => c.kind === 'marketing')).toHaveLength(1)
+    expect(again.marketingAgreedAt).toBe(first.toISOString())
+  })
+
   it('withdrawMarketing은 기록을 철회하고 사본을 비운다', async () => {
     const { db, users } = setup()
     const user = await users.createSignupUser({ email: 'a@x.com', password: 'password-1', displayName: '김' })

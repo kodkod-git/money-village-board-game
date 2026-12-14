@@ -37,7 +37,7 @@ export async function startAuthApp({
     mailer, appOrigin: 'http://localhost:5173', emailTokens, emailSendLimiter, resetRequestLimiters, tokenLimiter, authEvents,
   }))
   app.use('/api/auth', createSignupRouter({
-    users, emailTokens, mailer, appOrigin: 'http://localhost:5173', authEvents, signupOpen, signupLimiters,
+    users, emailTokens, sessions, mailer, appOrigin: 'http://localhost:5173', authEvents, signupOpen, signupLimiters,
   }))
   app.use('/api/auth', createAccountRouter({ users, sessions, emailTokens, authEvents, secureCookies: false, withdrawLimiter }))
   app.use('/api/admin/users', createUserAdminRouter({ users, sessions, accountLimiter, authEvents }))
