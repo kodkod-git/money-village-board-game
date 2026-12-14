@@ -79,3 +79,10 @@ describe('LoginPage', () => {
     expect(document.body).toHaveClass('onboarding-mode')
   })
 })
+
+describe('LoginPage 비밀번호 찾기', () => {
+  it('비밀번호를 잊었어요 링크가 /forgot-password로 간다', () => {
+    renderAt('/login')
+    expect(screen.getByRole('link', { name: '비밀번호를 잊었어요' })).toHaveAttribute('href', '/forgot-password')
+  })
+})

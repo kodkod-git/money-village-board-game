@@ -96,6 +96,15 @@ describe('App routing', () => {
     expect(await screen.findByRole('button', { name: '테스트 시작하기' }, { timeout: 5000 })).toBeInTheDocument()
   })
 
+  it.each([
+    ['/forgot-password', '비밀번호 찾기'],
+    ['/reset-password', '링크가 만료되었어요'],
+    ['/verify-email', '링크가 올바르지 않아요'],
+  ])('비로그인도 %s 화면이 열린다', async (path, heading) => {
+    renderAt(path)
+    expect(await screen.findByRole('heading', { name: heading }, { timeout: 5000 })).toBeInTheDocument()
+  })
+
   it('/admin 에서 로그인하지 않은 상태면 /login 화면으로 보낸다', async () => {
     renderAt('/admin')
     expect(await screen.findByRole('button', { name: '로그인하기' }, { timeout: 5000 })).toBeInTheDocument()
