@@ -1,21 +1,56 @@
-// /api/auth: 로그인·로그아웃·내 정보·내 비밀번호·내 이메일.
+// /api/auth: 로그인·로그아웃·내 정보·내 비밀번호·내 이메일·이메일 인증·비밀번호 재설정.
 import express from 'express'
-import { publicUser, isValidEmail, MIN_PASSWORD_LENGTH } from './users.js'
+import { publicUser, isValidEmail, normalizeEmail, MIN_PASSWORD_LENGTH } from './users.js'
 import { requireRole } from './middleware.js'
 import { setSessionCookie, clearSessionCookie } from './cookies.js'
 import { SHORT_SESSION_MS, LONG_SESSION_MS } from './sessions.js'
+import {
+  buildEmailLink, verifyEmailMail, changeEmailMail, emailChangeNoticeMail,
+} from '../mail/templates.js'
+
+const pass = (_req, _res, next) => next()
+const MAIL_FAILED = { error: '메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요', code: 'MAIL_FAILED' }
+const INVALID_TOKEN = { error: '링크가 만료되었거나 올바르지 않아요', code: 'INVALID_TOKEN' }
+const ALREADY_VERIFIED = { error: '이미 인증된 이메일입니다', code: 'ALREADY_VERIFIED' }
+
+function mailErrorDetail(err) {
+  return err?.status ?? err?.message ?? err
+}
 
 function isNonEmptyString(v) {
   return typeof v === 'string' && v.trim().length > 0
 }
 
 // 주입 항목:
-//   users, sessions   users.js / sessions.js 서비스
-//   secureCookies     운영(HTTPS)에서 true
-//   loginLimiters     /login에 순서대로 적용할 미들웨어 배열
-//   passwordLimiter   /me/password용 (계정 기준)
-export function createAuthRouter({ users, sessions, secureCookies, loginLimiters, passwordLimiter }) {
+//   users, sessions        users.js / sessions.js 서비스
+//   secureCookies          운영(HTTPS)에서 true
+//   loginLimiters          /login에 순서대로 적용할 미들웨어 배열
+//   passwordLimiter        /me/password용 (계정 기준)
+//   mailer                 server/mail/mailer.js (항상 mailer.send로 부른다)
+//   appOrigin              메일 링크의 기준 주소 (요청 Host를 쓰지 않는다)
+//   emailTokens            emailTokens.js 서비스
+//   emailSendLimiter       인증 메일 보내기·이메일 변경용 (계정 기준)
+//   resetRequestLimiters   재설정 요청용 미들웨어 배열
+//   tokenLimiter           토큰을 받는 경로용 (IP 기준)
+export function createAuthRouter({
+  users, sessions, secureCookies, loginLimiters, passwordLimiter,
+  mailer, appOrigin, emailTokens, emailSendLimiter = pass, resetRequestLimiters = [], tokenLimiter = pass,
+}) {
   const router = express.Router()
+
+  // 인증 토큰을 만들고 메일을 보낸다. 보내지 못하면 503을 응답하고 false.
+  async function sendVerifyMail(res, user, email, template) {
+    const token = await emailTokens.issue(user.id, 'verify_email', email)
+    const link = buildEmailLink(appOrigin, '/verify-email', token)
+    try {
+      await mailer.send({ to: email, ...template({ link }) })
+      return true
+    } catch (err) {
+      console.error('verify mail send failed:', mailErrorDetail(err))
+      res.status(503).json(MAIL_FAILED)
+      return false
+    }
+  }
 
   router.post('/login', ...loginLimiters, async (req, res) => {
     const { login, password, remember } = req.body ?? {}
@@ -64,19 +99,55 @@ export function createAuthRouter({ users, sessions, secureCookies, loginLimiters
     res.status(204).end()
   })
 
-  router.put('/me/email', requireRole('member'), async (req, res) => {
+  // 새 주소는 바로 바꾸지 않고 인증 메일을 보낸다. 인증 링크를 누를 때 바뀐다.
+  // 가입 여부를 떠보지 못하게 다른 계정의 주소인지 미리 알려 주지 않는다 (인증할 때 409).
+  router.put('/me/email', requireRole('member'), emailSendLimiter, async (req, res) => {
     const { email } = req.body ?? {}
     if (email === '') {
       if (!req.user.username) return res.status(400).json({ error: '아이디가 없는 계정은 이메일을 지울 수 없습니다' })
-    } else if (!isValidEmail(email)) {
-      return res.status(400).json({ error: '이메일 형식이 올바르지 않습니다' })
-    }
-    try {
-      const updated = await users.updateEmail(req.user.id, email || null)
+      const updated = await users.updateEmail(req.user.id, null)
       await sessions.evictUser(req.user.id)
-      res.json({ user: publicUser(updated) })
+      return res.json({ user: publicUser(updated) })
+    }
+    if (!isValidEmail(email)) return res.status(400).json({ error: '이메일 형식이 올바르지 않습니다' })
+    const nextEmail = normalizeEmail(email)
+    const currentEmail = req.user.email ?? null
+    if (nextEmail === currentEmail) {
+      if (req.user.emailVerifiedAt) return res.status(400).json(ALREADY_VERIFIED)
+      if (!(await sendVerifyMail(res, req.user, nextEmail, verifyEmailMail))) return
+      return res.status(202).json({ pendingEmail: nextEmail })
+    }
+    if (!(await sendVerifyMail(res, req.user, nextEmail, changeEmailMail))) return
+    if (currentEmail) {
+      try {
+        await mailer.send({ to: currentEmail, ...emailChangeNoticeMail({ newEmail: nextEmail }) })
+      } catch (err) {
+        console.error('email change notice failed:', mailErrorDetail(err))
+      }
+    }
+    res.status(202).json({ pendingEmail: nextEmail })
+  })
+
+  router.post('/email/verify/send', requireRole('member'), emailSendLimiter, async (req, res) => {
+    const { email, emailVerifiedAt } = req.user
+    if (!email) return res.status(400).json({ error: '등록된 이메일이 없습니다', code: 'NO_EMAIL' })
+    if (emailVerifiedAt) return res.status(400).json(ALREADY_VERIFIED)
+    if (!(await sendVerifyMail(res, req.user, email, verifyEmailMail))) return
+    res.status(202).json({ pendingEmail: email })
+  })
+
+  // 로그인 없이 쓸 수 있다 (메일을 다른 기기에서 열 수 있으므로). 토큰은 본문으로만 받는다.
+  router.post('/email/verify', tokenLimiter, async (req, res) => {
+    const found = await emailTokens.consume(req.body?.token, 'verify_email')
+    if (!found) return res.status(400).json(INVALID_TOKEN)
+    const user = await users.getUser(found.userId)
+    if (!user || user.deactivatedAt) return res.status(400).json(INVALID_TOKEN)
+    try {
+      const updated = await users.confirmEmail(user.id, found.email)
+      await sessions.evictUser(user.id)
+      res.json({ email: updated.email })
     } catch (err) {
-      if (err?.code === '23505') return res.status(409).json({ error: '이미 사용 중인 이메일입니다' })
+      if (err?.code === '23505') return res.status(409).json({ error: '이미 다른 계정이 쓰는 이메일이에요', code: 'EMAIL_TAKEN' })
       throw err
     }
   })

@@ -7,20 +7,30 @@ import { createSessionStore } from '../sessions.js'
 import { createAuthMiddleware, requireSameOrigin } from '../middleware.js'
 import { createAuthRouter } from '../routes.js'
 import { createUserAdminRouter } from '../userAdminRoutes.js'
+import { createEmailTokenService } from '../emailTokens.js'
+import { createMailer } from '../../mail/mailer.js'
 
 const pass = (_req, _res, next) => next()
 
-export async function startAuthApp({ loginLimiters = [], passwordLimiter = pass, accountLimiter = pass } = {}) {
+export async function startAuthApp({
+  loginLimiters = [], passwordLimiter = pass, accountLimiter = pass,
+  emailSendLimiter = pass, resetRequestLimiters = [], tokenLimiter = pass,
+} = {}) {
   const db = createMemoryAuthDb()
   const users = createUserService(db)
   const sessions = createSessionStore({ db, users })
+  const emailTokens = createEmailTokenService({ db })
+  const mailer = createMailer({ config: { mode: 'memory' }, log: () => {} })
   const { loadSession } = createAuthMiddleware({ sessions })
 
   const app = express()
   app.use(express.json())
   app.use('/api', loadSession)
   app.use('/api', requireSameOrigin(['http://localhost:5173']))
-  app.use('/api/auth', createAuthRouter({ users, sessions, secureCookies: false, loginLimiters, passwordLimiter }))
+  app.use('/api/auth', createAuthRouter({
+    users, sessions, secureCookies: false, loginLimiters, passwordLimiter,
+    mailer, appOrigin: 'http://localhost:5173', emailTokens, emailSendLimiter, resetRequestLimiters, tokenLimiter,
+  }))
   app.use('/api/admin/users', createUserAdminRouter({ users, sessions, accountLimiter }))
 
 app.use((err, _req, res, _next) => {
@@ -57,5 +67,5 @@ app.use((err, _req, res, _next) => {
     return { user, cookie: res.cookie }
   }
 
-  return { request, loginAs, users, sessions, db, close: () => server.close() }
+  return { request, loginAs, users, sessions, db, mailer, emailTokens, close: () => server.close() }
 }
