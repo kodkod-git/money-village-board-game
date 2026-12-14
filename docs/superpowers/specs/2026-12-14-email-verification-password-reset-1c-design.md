@@ -229,6 +229,8 @@ ALTER TABLE boardgame.user_email_tokens ENABLE ROW LEVEL SECURITY;
 
 순서를 지켜야 한다. 3번 전에 배포하면 서버가 시작하지 않는다.
 
+**2번(마이그레이션) 전에 배포하면 서버는 정상으로 뜬 것처럼 보이지만 관리자 인증이 전부 깨진다.** 사용자 조회 열에 `email_verified_at`이 들어가므로, 열이 없으면 로그인은 500, 이미 로그인한 교사·마스터는 조용히 로그아웃된 것처럼 401이 된다. 헬스체크로는 드러나지 않으니 배포 직후 관리자 로그인을 직접 확인한다. 마이그레이션은 추가만 하므로(`IF NOT EXISTS`) 지금 운영 중인 이전 코드 앞에서 먼저 실행해도 안전하다.
+
 1. 계정 소유자: Resend 가입, 발신 도메인 등록, DNS에 SPF·DKIM 레코드 추가, 도메인 인증 확인. 무료 요금제 발송 한도 확인.
 2. Supabase SQL 편집기에서 `2026-12-14-email-tokens.sql` 실행.
 3. Railway에 `RESEND_API_KEY`, `MAIL_FROM`(예: `머니빌리지 <no-reply@발신도메인>`), `APP_ORIGIN`(운영 주소, `https://…`) 입력. 키 값은 채팅이나 코드에 붙여 넣지 않는다.

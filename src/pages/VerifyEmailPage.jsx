@@ -13,7 +13,11 @@ const TITLES = {
   expired: ['링크가 만료되었어요', '인증 링크는 24시간 동안, 한 번만 쓸 수 있어요'],
   taken: ['이미 다른 계정이 쓰는 주소예요', '다른 이메일 주소로 다시 시도해 주세요'],
   invalid: ['링크가 올바르지 않아요', '메일의 링크를 다시 눌러 주세요'],
+  retry: ['잠시 후 다시 시도해 주세요', '링크는 아직 쓰이지 않았어요. 잠시 뒤 메일의 링크를 다시 눌러 주세요'],
 }
+
+// 요청 제한·서버 오류·네트워크 오류는 토큰이 쓰이지 않았으므로 만료와 구분한다.
+const isTemporaryFailure = status => status === 0 || status === 429 || status >= 500
 
 export default function VerifyEmailPage() {
   useBodyClass('onboarding-mode')
@@ -33,6 +37,8 @@ export default function VerifyEmailPage() {
         refresh?.()
       } else if (result.status === 409) {
         setStatus('taken')
+      } else if (isTemporaryFailure(result.status)) {
+        setStatus('retry')
       } else {
         setStatus('expired')
       }

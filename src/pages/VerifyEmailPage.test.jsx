@@ -62,6 +62,13 @@ describe('VerifyEmailPage', () => {
     expect(screen.queryByRole('button', { name: '인증 메일 다시 보내기' })).toBeNull()
   })
 
+  it.each([429, 500, 503, 0])('일시 오류(%s)는 만료가 아니라 다시 시도 안내', async status => {
+    // 0은 네트워크 오류(fetch 자체가 실패)
+    global.fetch.mockImplementation(() => (status === 0 ? Promise.reject(new Error('offline')) : reply(status, {})))
+    renderAt('/verify-email?token=tok')
+    expect(await screen.findByRole('heading', { name: '잠시 후 다시 시도해 주세요' })).toBeInTheDocument()
+  })
+
   it('409면 다른 계정이 쓰는 주소라고 알려 준다', async () => {
     global.fetch.mockImplementation(() => reply(409, { code: 'EMAIL_TAKEN' }))
     renderAt('/verify-email?token=tok')
