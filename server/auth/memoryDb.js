@@ -3,6 +3,8 @@
 const USER_DEFAULTS = {
   username: null, email: null, displayName: null, role: 'member',
   passwordHash: '', deactivatedAt: null, lastLoginAt: null, emailVerifiedAt: null,
+  selfSignup: false, signupRole: null, affiliation: null,
+  termsVersion: null, privacyVersion: null, marketingAgreedAt: null, withdrawnAt: null,
 }
 
 function duplicateError() {
@@ -13,6 +15,8 @@ export function createMemoryAuthDb() {
   const users = new Map()
   const sessions = new Map()
   const emailTokens = new Map()
+  const consents = []
+  const authEvents = []
   let seq = 0
 
   function assertUnique(candidate, ignoreId) {
@@ -85,8 +89,32 @@ export function createMemoryAuthDb() {
     async deleteExpiredEmailTokens(nowIso) {
       for (const [id, t] of emailTokens) if (t.expiresAt <= nowIso) emailTokens.delete(id)
     },
+    async insertConsents(rows) {
+      for (const row of rows) consents.push({ ...row, withdrawnAt: null })
+    },
+    async withdrawMarketingConsent(userId, nowIso) {
+      for (const c of consents) if (c.userId === userId && c.kind === 'marketing' && !c.withdrawnAt) c.withdrawnAt = nowIso
+    },
+    async insertAuthEvent({ userId, type, ip }) {
+      authEvents.push({ userId: userId ?? null, type, ip: ip ?? null, createdAt: new Date().toISOString() })
+    },
+    async deleteAuthEventsBefore(iso) {
+      for (let i = authEvents.length - 1; i >= 0; i -= 1) if (authEvents[i].createdAt < iso) authEvents.splice(i, 1)
+    },
+    // Supabase의 ON DELETE CASCADE처럼 세션·토큰·동의도 함께 지운다.
+    async deleteUnverifiedSignupsBefore(iso) {
+      for (const [id, u] of users) {
+        if (!u.selfSignup || u.emailVerifiedAt || u.withdrawnAt || !(u.createdAt < iso)) continue
+        users.delete(id)
+        for (const [sid, s] of sessions) if (s.userId === id) sessions.delete(sid)
+        for (const [tid, t] of emailTokens) if (t.userId === id) emailTokens.delete(tid)
+        for (let i = consents.length - 1; i >= 0; i -= 1) if (consents[i].userId === id) consents.splice(i, 1)
+      }
+    },
     // 테스트에서 저장 상태를 들여다볼 때만 쓴다.
     _sessions: sessions,
     _emailTokens: emailTokens,
+    _consents: consents,
+    _authEvents: authEvents,
   }
 }

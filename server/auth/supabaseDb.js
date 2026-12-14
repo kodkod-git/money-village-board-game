@@ -1,7 +1,8 @@
-// 인증 저장소의 Supabase 구현 (boardgame.users, boardgame.user_sessions, boardgame.user_email_tokens).
+// 인증 저장소의 Supabase 구현 (boardgame.users, user_sessions, user_email_tokens, user_consents, auth_events).
 // 로직(users.js, sessions.js)은 이 어댑터 모양만 알고, 테스트는 memoryDb.js를 쓴다.
 
-const USER_COLUMNS = 'id, username, email, display_name, role, password_hash, deactivated_at, last_login_at, email_verified_at, created_at'
+const USER_COLUMNS = 'id, username, email, display_name, role, password_hash, deactivated_at, last_login_at, email_verified_at, '
+  + 'self_signup, signup_role, affiliation, terms_version, privacy_version, marketing_agreed_at, withdrawn_at, created_at'
 
 const USER_FIELD_TO_COLUMN = {
   username: 'username',
@@ -12,6 +13,13 @@ const USER_FIELD_TO_COLUMN = {
   deactivatedAt: 'deactivated_at',
   lastLoginAt: 'last_login_at',
   emailVerifiedAt: 'email_verified_at',
+  selfSignup: 'self_signup',
+  signupRole: 'signup_role',
+  affiliation: 'affiliation',
+  termsVersion: 'terms_version',
+  privacyVersion: 'privacy_version',
+  marketingAgreedAt: 'marketing_agreed_at',
+  withdrawnAt: 'withdrawn_at',
 }
 
 export function toUser(row) {
@@ -26,6 +34,13 @@ export function toUser(row) {
     deactivatedAt: row.deactivated_at,
     lastLoginAt: row.last_login_at,
     emailVerifiedAt: row.email_verified_at ?? null,
+    selfSignup: Boolean(row.self_signup),
+    signupRole: row.signup_role ?? null,
+    affiliation: row.affiliation ?? null,
+    termsVersion: row.terms_version ?? null,
+    privacyVersion: row.privacy_version ?? null,
+    marketingAgreedAt: row.marketing_agreed_at ?? null,
+    withdrawnAt: row.withdrawn_at ?? null,
     createdAt: row.created_at,
   }
 }
@@ -47,6 +62,8 @@ export function createSupabaseAuthDb(supabase) {
   const users = () => supabase.from('users')
   const sessions = () => supabase.from('user_sessions')
   const emailTokens = () => supabase.from('user_email_tokens')
+  const consents = () => supabase.from('user_consents')
+  const authEvents = () => supabase.from('auth_events')
 
   return {
     async findUserByUsername(username) {
@@ -142,6 +159,31 @@ export function createSupabaseAuthDb(supabase) {
     },
     async deleteExpiredEmailTokens(nowIso) {
       const { error } = await emailTokens().delete().lte('expires_at', nowIso)
+      if (error) throw error
+    },
+    async insertConsents(rows) {
+      const { error } = await consents().insert(rows.map(r => ({
+        user_id: r.userId, kind: r.kind, version: r.version, agreed_at: r.agreedAt,
+      })))
+      if (error) throw error
+    },
+    async withdrawMarketingConsent(userId, nowIso) {
+      const { error } = await consents().update({ withdrawn_at: nowIso })
+        .eq('user_id', userId).eq('kind', 'marketing').is('withdrawn_at', null)
+      if (error) throw error
+    },
+    async insertAuthEvent({ userId, type, ip }) {
+      const { error } = await authEvents().insert({ user_id: userId ?? null, type, ip: ip ?? null })
+      if (error) throw error
+    },
+    async deleteAuthEventsBefore(iso) {
+      const { error } = await authEvents().delete().lt('created_at', iso)
+      if (error) throw error
+    },
+    // 세션·토큰·동의는 ON DELETE CASCADE로 함께 지워진다.
+    async deleteUnverifiedSignupsBefore(iso) {
+      const { error } = await users().delete()
+        .eq('self_signup', true).is('email_verified_at', null).is('withdrawn_at', null).lt('created_at', iso)
       if (error) throw error
     },
   }
