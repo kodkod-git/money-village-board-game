@@ -31,6 +31,7 @@ export function publicUser(user) {
     email: user.email ?? null,
     displayName: user.displayName ?? null,
     role: user.role,
+    emailVerified: Boolean(user.email && user.emailVerifiedAt),
   }
 }
 
@@ -76,7 +77,16 @@ export function createUserService(db) {
     async updatePassword(id, password) {
       return db.updateUser(id, { passwordHash: await bcrypt.hash(password, SALT_ROUNDS) })
     },
-    updateEmail: (id, email) => db.updateUser(id, { email: email ? normalizeEmail(email) : null }),
+    // 이메일 지우기 전용. 주소가 없어지면 인증 상태도 없어진다.
+    updateEmail: (id, email) => db.updateUser(id, { email: email ? normalizeEmail(email) : null, emailVerifiedAt: null }),
+    // 인증 링크를 누른 뒤에만 부른다. 다른 계정이 쓰는 주소면 저장소가 23505를 던진다.
+    confirmEmail: (id, email, now = new Date()) =>
+      db.updateUser(id, { email: normalizeEmail(email), emailVerifiedAt: now.toISOString() }),
+    async findActiveByEmail(email) {
+      if (!isValidEmail(email)) return null
+      const user = await db.findUserByEmail(normalizeEmail(email))
+      return user && !user.deactivatedAt ? user : null
+    },
     touchLastLogin: (id, now = new Date()) => db.updateUser(id, { lastLoginAt: now.toISOString() }),
     listUsers: () => db.listUsers(),
     countActiveMasters: () => db.countActiveMasters(),

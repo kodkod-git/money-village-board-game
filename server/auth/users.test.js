@@ -114,6 +114,50 @@ describe('seedMaster', () => {
 describe('publicUser', () => {
   it('비밀번호 해시 등 내부 값은 빼고 돌려준다', () => {
     expect(publicUser({ id: 'u1', username: 'kim', email: null, displayName: '김', role: 'teacher', passwordHash: 'h', deactivatedAt: null }))
-      .toEqual({ id: 'u1', username: 'kim', email: null, displayName: '김', role: 'teacher' })
+      .toEqual({ id: 'u1', username: 'kim', email: null, displayName: '김', role: 'teacher', emailVerified: false })
+  })
+
+  it('이메일과 인증 시각이 모두 있어야 emailVerified', () => {
+    expect(publicUser({ id: 'u1', email: 'a@x.com', role: 'teacher', emailVerifiedAt: '2026-12-14T00:00:00Z' }).emailVerified).toBe(true)
+    expect(publicUser({ id: 'u1', email: 'a@x.com', role: 'teacher', emailVerifiedAt: null }).emailVerified).toBe(false)
+    expect(publicUser({ id: 'u1', email: null, role: 'teacher', emailVerifiedAt: '2026-12-14T00:00:00Z' }).emailVerified).toBe(false)
+  })
+})
+
+describe('이메일 인증', () => {
+  it('confirmEmail은 주소(소문자)와 인증 시각을 함께 바꾼다', async () => {
+    const { users } = setup()
+    const user = await users.createUser({ username: 'kim', password: 'password-1' })
+    const now = new Date('2026-12-14T01:00:00Z')
+    const updated = await users.confirmEmail(user.id, 'Kim@X.com', now)
+    expect(updated.email).toBe('kim@x.com')
+    expect(updated.emailVerifiedAt).toBe('2026-12-14T01:00:00.000Z')
+  })
+
+  it('confirmEmail은 다른 계정이 쓰는 주소면 23505', async () => {
+    const { users } = setup()
+    await users.createUser({ email: 'taken@x.com', password: 'password-1' })
+    const user = await users.createUser({ username: 'kim', password: 'password-1' })
+    await expect(users.confirmEmail(user.id, 'taken@x.com')).rejects.toMatchObject({ code: '23505' })
+  })
+
+  it('updateEmail(null)은 주소와 인증 상태를 함께 지운다', async () => {
+    const { users } = setup()
+    const user = await users.createUser({ username: 'kim', password: 'password-1' })
+    await users.confirmEmail(user.id, 'kim@x.com')
+    const cleared = await users.updateEmail(user.id, null)
+    expect(cleared.email).toBeNull()
+    expect(cleared.emailVerifiedAt).toBeNull()
+  })
+
+  it('findActiveByEmail은 대소문자 무시, 비활성·없음·형식 오류는 null', async () => {
+    const { users } = setup()
+    const active = await users.createUser({ email: 'kim@x.com', password: 'password-1' })
+    const off = await users.createUser({ email: 'off@x.com', password: 'password-1' })
+    await users.deactivate(off.id)
+    expect((await users.findActiveByEmail(' KIM@x.com ')).id).toBe(active.id)
+    expect(await users.findActiveByEmail('off@x.com')).toBeNull()
+    expect(await users.findActiveByEmail('none@x.com')).toBeNull()
+    expect(await users.findActiveByEmail('not-an-email')).toBeNull()
   })
 })
