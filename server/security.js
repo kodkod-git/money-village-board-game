@@ -64,6 +64,10 @@ export function createLimiter({ key = 'ip', limit = DEFAULT_LIMIT, message = TOO
         const login = String(req.body?.login ?? '').trim().toLowerCase()
         return `${ip}|${login}`
       }
+      if (key === 'ip+email') {
+        const email = String(req.body?.email ?? '').trim().toLowerCase()
+        return `${ip}|email:${email}`
+      }
       if (key === 'user' && req.user?.id != null) return `user:${req.user.id}`
       return ip
     },

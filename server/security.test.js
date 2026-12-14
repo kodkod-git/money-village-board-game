@@ -107,4 +107,23 @@ describe('createLimiter', () => {
     server.close()
     expect(statuses).toEqual([200, 200, 429])
   })
+
+  it('ip+email은 본문의 이메일(대소문자 무시)별로 센다', async () => {
+    const express = (await import('express')).default
+    const { once } = await import('node:events')
+    const app = express()
+    app.use(express.json())
+    app.post('/x', createLimiter({ key: 'ip+email', limit: 1, skipSuccessful: false }), (_req, res) => res.json({ ok: true }))
+    const server = app.listen(0)
+    await once(server, 'listening')
+    const url = `http://127.0.0.1:${server.address().port}/x`
+    const post = email => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) })
+    const statuses = [
+      (await post('a@x.com')).status,
+      (await post(' A@X.com ')).status,
+      (await post('b@x.com')).status,
+    ]
+    server.close()
+    expect(statuses).toEqual([200, 429, 200])
+  })
 })
