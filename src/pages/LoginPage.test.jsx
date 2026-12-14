@@ -86,3 +86,20 @@ describe('LoginPage 비밀번호 찾기', () => {
     expect(screen.getByRole('link', { name: '비밀번호를 잊었어요' })).toHaveAttribute('href', '/forgot-password')
   })
 })
+
+describe('LoginPage 가입 링크', () => {
+  it('가입이 열려 있으면 회원가입 링크, 약관 링크', async () => {
+    global.fetch = vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ signupEnabled: true }) }))
+    renderAt('/login')
+    expect(await screen.findByRole('link', { name: '회원가입' })).toHaveAttribute('href', '/signup')
+    expect(screen.getByRole('link', { name: '이용약관' })).toHaveAttribute('href', '/terms')
+    expect(screen.queryByText('계정은 마스터 관리자에게 요청해주세요')).toBeNull()
+  })
+
+  it('가입이 닫혀 있으면 기존 안내', async () => {
+    global.fetch = vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ signupEnabled: false }) }))
+    renderAt('/login')
+    expect(await screen.findByText('계정은 마스터 관리자에게 요청해주세요')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: '회원가입' })).toBeNull()
+  })
+})

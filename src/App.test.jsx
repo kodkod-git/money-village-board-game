@@ -114,4 +114,10 @@ describe('App routing', () => {
     renderAt(path)
     expect(await screen.findByRole('heading', { level: 1, name: heading }, { timeout: 5000 })).toBeInTheDocument()
   })
+
+  it('/signup 은 로그인 없이 열린다', async () => {
+    global.fetch = vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ signupEnabled: false }) }))
+    renderAt('/signup')
+    expect(await screen.findByRole('heading', { name: '회원가입은 준비 중이에요' }, { timeout: 5000 })).toBeInTheDocument()
+  })
 })

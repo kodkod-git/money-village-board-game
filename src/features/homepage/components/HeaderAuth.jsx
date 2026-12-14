@@ -4,7 +4,6 @@ import { useAuth, isStaffRole } from '../../../auth/AuthProvider'
 import styles from './HeaderAuth.module.css'
 
 // 홈페이지 헤더 오른쪽: 비로그인 "로그인", 로그인 시 이름 메뉴(관리자 화면·로그아웃).
-// 회원가입 버튼은 2단계(동의 절차)에서 추가한다.
 export default function HeaderAuth({ onNavigate }) {
   const { user, loading, logout } = useAuth()
   const { pathname, search } = useLocation()
@@ -56,6 +55,7 @@ export default function HeaderAuth({ onNavigate }) {
           {isStaffRole(user.role) && (
             <li><Link to="/admin" className={styles.menuItem} onClick={() => { setOpen(false); onNavigate?.() }}>관리자 화면</Link></li>
           )}
+          <li><Link to="/account" className={styles.menuItem} onClick={() => { setOpen(false); onNavigate?.() }}>내 정보</Link></li>
           <li>
             <button
               type="button"

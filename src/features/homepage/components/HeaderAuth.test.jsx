@@ -60,4 +60,10 @@ describe('HeaderAuth', () => {
     renderAt('/result/1?x=2')
     expect(screen.getByRole('link', { name: '로그인' })).toHaveAttribute('href', '/login?next=%2Fresult%2F1%3Fx%3D2')
   })
+
+  it('로그인한 회원 메뉴에 내 정보 링크가 있다', async () => {
+    renderAt('/', { user: { id: 'p1', username: null, email: 'mom@x.com', displayName: null, role: 'member' } })
+    await userEvent.click(screen.getByRole('button', { name: 'mom@x.com' }))
+    expect(screen.getByRole('link', { name: '내 정보' })).toHaveAttribute('href', '/account')
+  })
 })

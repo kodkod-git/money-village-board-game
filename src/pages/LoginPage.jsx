@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import BackButton from '../components/BackButton'
 import useBodyClass from '../hooks/useBodyClass'
 import { useAuth } from '../auth/AuthProvider'
+import useSignupConfig from '../auth/useSignupConfig'
 import styles from './NameInput.module.css'
 import loginStyles from './LoginPage.module.css'
 
@@ -19,6 +20,7 @@ export function safeNextPath(next) {
 export default function LoginPage() {
   useBodyClass('onboarding-mode')
   const { login } = useAuth()
+  const { signupEnabled } = useSignupConfig()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const next = safeNextPath(searchParams.get('next'))
@@ -79,7 +81,10 @@ export default function LoginPage() {
         {error && <p className={loginStyles.error} role="alert">{error}</p>}
         <button type="submit" className={styles.gradBtn} disabled={busy}>로그인하기</button>
         <p className={loginStyles.hint}><Link to="/forgot-password">비밀번호를 잊었어요</Link></p>
-        <p className={loginStyles.hint}>계정은 마스터 관리자에게 요청해주세요</p>
+        {signupEnabled
+          ? <p className={loginStyles.hint}>처음이신가요? <Link to="/signup">회원가입</Link></p>
+          : <p className={loginStyles.hint}>계정은 마스터 관리자에게 요청해주세요</p>}
+        <p className={loginStyles.hint}><a href="/terms">이용약관</a> · <a href="/privacy">개인정보 처리방침</a></p>
       </form>
     </div>
   )

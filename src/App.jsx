@@ -21,6 +21,7 @@ const RankingPage = lazy(() => import('./pages/RankingPage'))
 const OfficialRankingPage = lazy(() => import('./pages/OfficialRankingPage'))
 const EconomicReport = lazy(() => import('./pages/EconomicReport'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
+const SignupPage = lazy(() => import('./pages/SignupPage'))
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'))
@@ -59,6 +60,7 @@ export default function App() {
           <Route path="/result/:sessionId/report" element={<EconomicReport />} />
           <Route path="/result/:sessionId/guide" element={<ParentGuide />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
