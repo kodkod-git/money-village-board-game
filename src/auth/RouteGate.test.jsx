@@ -199,3 +199,24 @@ describe('ClassPassProvider + JoinGate 경쟁 상태', () => {
     expect(screen.queryByText('선생님이 보여 주는 QR을 찍어 주세요')).toBeNull()
   })
 })
+
+describe('가입 회원 안내', () => {
+  const UNVERIFIED = { ...MEMBER, email: 'kim@x.com', selfSignup: true, needsVerification: true, needsConsent: false }
+  const STALE = { ...MEMBER, selfSignup: true, needsVerification: false, needsConsent: true }
+
+  it('member 잠금: 미인증이면 인증 안내', () => {
+    renderGate('/home', <RouteGate level="member"><p>홈</p></RouteGate>, { user: UNVERIFIED })
+    expect(screen.getByRole('heading', { name: '이메일 인증이 필요해요' })).toBeInTheDocument()
+    expect(screen.queryByText('홈')).toBeNull()
+  })
+
+  it('재동의가 필요하면 약관 안내', () => {
+    renderGate('/home', <RouteGate level="member"><p>홈</p></RouteGate>, { user: STALE })
+    expect(screen.getByRole('heading', { name: '약관이 바뀌었어요' })).toBeInTheDocument()
+  })
+
+  it('입장권이 있으면 게임 화면은 안내 없이 연다', () => {
+    renderGate('/lobby', <RouteGate level="classOrTeacher"><p>로비</p></RouteGate>, { user: UNVERIFIED, classPass: PASS })
+    expect(screen.getByText('로비')).toBeInTheDocument()
+  })
+})

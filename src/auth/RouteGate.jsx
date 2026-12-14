@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import useBodyClass from '../hooks/useBodyClass'
 import { useAuth, isStaffRole } from './AuthProvider'
 import { useClassPass } from './ClassPassProvider'
+import PendingAccount, { pendingOf } from './PendingAccount'
 import styles from '../pages/NameInput.module.css'
 import gateStyles from './RouteGate.module.css'
 
@@ -10,6 +11,7 @@ import gateStyles from './RouteGate.module.css'
 //   member          로그인 필요 → 아니면 /login?next=
 //   classOrMember   로그인 또는 학생 입장권 → 아니면 QR 안내 (게임 첫 화면, 공식 랭킹)
 //   classOrTeacher  교사 이상 또는 학생 입장권 → 회원이면 수업 안내, 비로그인이면 QR 안내 (게임 진행 화면)
+//   가입 회원이 인증·재동의 전이면 입장권으로 여는 경우를 빼고 PendingAccount 안내를 보인다.
 
 function currentPath(location) {
   return `${location.pathname}${location.search}`
@@ -57,12 +59,15 @@ export default function RouteGate({ level, children }) {
   const acceptsPass = level === 'classOrMember' || level === 'classOrTeacher'
 
   if (loading || (acceptsPass && passLoading)) return null
+  // 입장권으로 여는 화면은 로그인 상태와 관계없이 연다 (보호자 휴대폰으로 아이가 참여하는 경우).
+  if (acceptsPass && classPass) return children
+  const pending = pendingOf(user)
+  if (pending) return <PendingAccount reason={pending} />
   if (level === 'classOrTeacher') {
-    if (isStaffRole(user?.role) || classPass) return children
+    if (isStaffRole(user?.role)) return children
     return user ? <MemberGameNotice /> : <JoinRequired />
   }
   if (user) return children
-  if (level === 'classOrMember' && classPass) return children
   if (level === 'member') {
     return <Navigate to={`/login?next=${encodeURIComponent(currentPath(location))}`} replace />
   }
