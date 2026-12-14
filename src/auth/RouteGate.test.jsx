@@ -8,6 +8,7 @@ import { TestClassPassProvider, ClassPassProvider } from './ClassPassProvider'
 vi.mock('../hooks/useSocket', () => ({ reconnectSharedSocket: vi.fn() }))
 
 const MEMBER = { id: 'p1', username: 'p', email: null, displayName: null, role: 'member' }
+const TEACHER = { id: 't1', username: 't', email: null, displayName: null, role: 'teacher' }
 const PASS = { classId: 'c1', expiresAt: '2026-12-10T15:00:00.000Z' }
 
 function Where() {
@@ -68,6 +69,46 @@ describe('RouteGate classOrMember', () => {
   })
 })
 
+describe('RouteGate classOrTeacher', () => {
+  const gate = <RouteGate level="classOrTeacher"><p>로비</p></RouteGate>
+
+  it('교사면 입장권 없이도 보여 준다', () => {
+    renderGate('/lobby', gate, { user: TEACHER })
+    expect(screen.getByText('로비')).toBeInTheDocument()
+  })
+
+  it('입장권만 있어도 보여 준다', () => {
+    renderGate('/lobby', gate, { classPass: PASS })
+    expect(screen.getByText('로비')).toBeInTheDocument()
+  })
+
+  it('회원이라도 입장권이 있으면 보여 준다', () => {
+    renderGate('/lobby', gate, { user: MEMBER, classPass: PASS })
+    expect(screen.getByText('로비')).toBeInTheDocument()
+  })
+
+  it('회원이고 입장권이 없으면 수업 안내와 랭킹·홈 링크, 로그인 링크는 없다', () => {
+    renderGate('/lobby', gate, { user: MEMBER })
+    expect(screen.queryByText('로비')).toBeNull()
+    expect(screen.getByRole('heading', { name: '게임은 수업에서 참여해요' })).toBeInTheDocument()
+    expect(screen.getByText('선생님이 보여 주는 QR을 찍으면 게임에 들어갈 수 있어요')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '랭킹 보기' })).toHaveAttribute('href', '/ranking')
+    expect(screen.getByRole('link', { name: '홈으로' })).toHaveAttribute('href', '/')
+    expect(screen.queryByRole('link', { name: '선생님이신가요? 로그인' })).toBeNull()
+  })
+
+  it('아무것도 없으면 QR 안내와 교사 로그인 링크', () => {
+    renderGate('/lobby', gate)
+    expect(screen.getByText('선생님이 보여 주는 QR을 찍어 주세요')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '선생님이신가요? 로그인' })).toHaveAttribute('href', '/login?next=%2Flobby')
+  })
+
+  it('입장권 확인 중에는 아무것도 그리지 않는다', () => {
+    const { container } = renderGate('/lobby', gate, { user: MEMBER, passLoading: true })
+    expect(container).toBeEmptyDOMElement()
+  })
+})
+
 describe('JoinGate', () => {
   it('t가 있으면 입장권으로 바꾸고 주소에서 t를 지운다', async () => {
     const redeem = vi.fn().mockResolvedValue({ ok: true, classPass: PASS })
@@ -83,16 +124,28 @@ describe('JoinGate', () => {
     expect(await screen.findByText('QR이 만료되었어요. 선생님께 새 QR을 요청해 주세요')).toBeInTheDocument()
   })
 
-  it('t가 없으면 classOrMember와 같다', () => {
+  it('t가 없으면 classOrTeacher와 같다', () => {
     renderGate('/join?code=AB12CD', <JoinGate><p>이름 입력</p></JoinGate>)
     expect(screen.getByText('선생님이 보여 주는 QR을 찍어 주세요')).toBeInTheDocument()
   })
 
   it('로그인한 교사는 교환에 실패해도 통과한다', async () => {
     const redeem = vi.fn().mockResolvedValue({ ok: false, error: '만료' })
-    renderGate('/join?classId=c1&t=old', <JoinGate><p>이름 입력</p></JoinGate>, { redeem, user: MEMBER })
+    renderGate('/join?classId=c1&t=old', <JoinGate><p>이름 입력</p></JoinGate>, { redeem, user: TEACHER })
     expect(await screen.findByText('이름 입력')).toBeInTheDocument()
     expect(screen.queryByText('만료')).toBeNull()
+  })
+
+  it('회원은 교환에 실패하면 만료 안내를 본다', async () => {
+    const redeem = vi.fn().mockResolvedValue({ ok: false, error: 'QR이 만료되었어요. 선생님께 새 QR을 요청해 주세요' })
+    renderGate('/join?classId=c1&t=old', <JoinGate><p>이름 입력</p></JoinGate>, { redeem, user: MEMBER })
+    expect(await screen.findByText('QR이 만료되었어요. 선생님께 새 QR을 요청해 주세요')).toBeInTheDocument()
+    expect(screen.queryByText('이름 입력')).toBeNull()
+  })
+
+  it('t가 없고 입장권 없는 회원이면 수업 안내', () => {
+    renderGate('/join?code=AB12CD', <JoinGate><p>이름 입력</p></JoinGate>, { user: MEMBER })
+    expect(screen.getByRole('heading', { name: '게임은 수업에서 참여해요' })).toBeInTheDocument()
   })
 
   it('새 t 값은 다시 교환한다', async () => {

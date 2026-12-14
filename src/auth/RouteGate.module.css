@@ -6,3 +6,7 @@
   color: #555;
   text-decoration: underline;
 }
+
+.loginLink + .loginLink {
+  margin-top: 12px;
+}
