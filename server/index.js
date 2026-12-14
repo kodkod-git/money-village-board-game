@@ -21,7 +21,7 @@ import { createAuthMiddleware, requireRole, requireSameOrigin, isStaff } from '.
 import { createAuthRouter } from './auth/routes.js'
 import { createUserAdminRouter } from './auth/userAdminRoutes.js'
 import { resolveClassPassSecret, signClassPass } from './auth/classPass.js'
-import { createAccessGate, createClassPassLoader, canUseClass, canWatchClass } from './auth/accessPolicy.js'
+import { createAccessGate, createClassPassLoader, canUseClass } from './auth/accessPolicy.js'
 import { createClassPassRouter, buildJoinUrl } from './auth/classPassRoutes.js'
 import { createSocketAuth } from './auth/socketAuth.js'
 import { parseAllowedOrigins, isOriginAllowed, maskRows, createLimiter, LOGIN_TOO_MANY } from './security.js'
@@ -957,7 +957,7 @@ io.on('connection', (socket) => {
   })
 
   socket.on('watch-class-rooms', ({ classId } = {}) => {
-    if (classId && canWatchClass(socket.data, classId)) socket.join(`class:${classId}`)
+    if (classId && canUseClass(socket.data, classId)) socket.join(`class:${classId}`)
   })
 
   socket.on('unwatch-class-rooms', ({ classId }) => {
