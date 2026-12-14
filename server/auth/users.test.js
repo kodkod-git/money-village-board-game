@@ -2,7 +2,8 @@
 import { describe, it, expect } from 'vitest'
 import bcrypt from 'bcryptjs'
 import { createMemoryAuthDb } from './memoryDb.js'
-import { createUserService, roleAtLeast, publicUser, isValidEmail } from './users.js'
+import { createUserService, roleAtLeast, publicUser, isValidEmail, pendingReason, normalizeProfile, WITHDRAWN_NAME } from './users.js'
+import { LEGAL_VERSIONS } from '../../shared/legalVersions.js'
 
 function setup() {
   const db = createMemoryAuthDb()
@@ -114,7 +115,11 @@ describe('seedMaster', () => {
 describe('publicUser', () => {
   it('비밀번호 해시 등 내부 값은 빼고 돌려준다', () => {
     expect(publicUser({ id: 'u1', username: 'kim', email: null, displayName: '김', role: 'teacher', passwordHash: 'h', deactivatedAt: null }))
-      .toEqual({ id: 'u1', username: 'kim', email: null, displayName: '김', role: 'teacher', emailVerified: false })
+      .toEqual({
+        id: 'u1', username: 'kim', email: null, displayName: '김', role: 'teacher', emailVerified: false,
+        selfSignup: false, signupRole: null, affiliation: null, marketingAgreed: false,
+        needsVerification: false, needsConsent: false,
+      })
   })
 
   it('이메일과 인증 시각이 모두 있어야 emailVerified', () => {
@@ -159,5 +164,112 @@ describe('이메일 인증', () => {
     expect(await users.findActiveByEmail('off@x.com')).toBeNull()
     expect(await users.findActiveByEmail('none@x.com')).toBeNull()
     expect(await users.findActiveByEmail('not-an-email')).toBeNull()
+  })
+})
+
+describe('pendingReason', () => {
+  const OK = { selfSignup: true, emailVerifiedAt: 't', termsVersion: LEGAL_VERSIONS.terms, privacyVersion: LEGAL_VERSIONS.privacy }
+
+  it('가입 회원이 아니면 인증·동의와 관계없이 null', () => {
+    expect(pendingReason({ selfSignup: false, emailVerifiedAt: null })).toBeNull()
+    expect(pendingReason(null)).toBeNull()
+  })
+
+  it('미인증이면 verify, 약관 버전이 다르면 consent, 모두 맞으면 null', () => {
+    expect(pendingReason({ ...OK, emailVerifiedAt: null })).toBe('verify')
+    expect(pendingReason({ ...OK, termsVersion: 'old' })).toBe('consent')
+    expect(pendingReason({ ...OK, privacyVersion: null })).toBe('consent')
+    expect(pendingReason(OK)).toBeNull()
+  })
+
+  it('publicUser에 상태가 드러난다', () => {
+    expect(publicUser({ id: 'u', role: 'member', ...OK, emailVerifiedAt: null, email: 'a@x.com' }))
+      .toMatchObject({ selfSignup: true, needsVerification: true, needsConsent: false })
+  })
+})
+
+describe('normalizeProfile', () => {
+  it('이름은 앞뒤 공백을 빼고 1~20자, 빈 역할·소속은 null', () => {
+    expect(normalizeProfile({ displayName: '  김  ', signupRole: '', affiliation: '  ' }))
+      .toEqual({ value: { displayName: '김', signupRole: null, affiliation: null } })
+  })
+
+  it.each([
+    [{ displayName: '' }, 'displayName'],
+    [{ displayName: 'a'.repeat(21) }, 'displayName'],
+    [{ displayName: 1 }, 'displayName'],
+    [{ displayName: '김', signupRole: 'admin' }, 'signupRole'],
+    [{ displayName: '김', affiliation: 'a'.repeat(41) }, 'affiliation'],
+    [{ displayName: '김', affiliation: 3 }, 'affiliation'],
+  ])('%j → %s 오류', (input, field) => {
+    expect(normalizeProfile(input)).toEqual({ field })
+  })
+})
+
+describe('가입·동의·탈퇴 서비스', () => {
+  it('createSignupUser는 이메일만 있는 가입 회원(member)을 만들고 로그인할 수 있다', async () => {
+    const { users } = setup()
+    const user = await users.createSignupUser({ email: 'Kim@X.com', password: 'password-1', displayName: '김', signupRole: 'parent', affiliation: null })
+    expect(user).toMatchObject({ email: 'kim@x.com', username: null, role: 'member', selfSignup: true, signupRole: 'parent' })
+    expect(await users.verifyLogin('kim@x.com', 'password-1')).not.toBeNull()
+  })
+
+  it('overwriteSignup은 비밀번호·이름·역할·소속을 바꾼다', async () => {
+    const { users } = setup()
+    const user = await users.createSignupUser({ email: 'a@x.com', password: 'password-1', displayName: '김', signupRole: null, affiliation: null })
+    await users.overwriteSignup(user.id, { password: 'password-2', displayName: '이', signupRole: 'other', affiliation: '학원' })
+    expect(await users.verifyLogin('a@x.com', 'password-2')).toMatchObject({ displayName: '이', signupRole: 'other', affiliation: '학원' })
+  })
+
+  it('recordConsents는 기록을 남기고 사용자 행의 버전 사본을 갱신한다', async () => {
+    const { db, users } = setup()
+    const user = await users.createSignupUser({ email: 'a@x.com', password: 'password-1', displayName: '김' })
+    const now = new Date('2026-12-21T00:00:00Z')
+    const updated = await users.recordConsents(user.id, ['age_14', 'terms', 'privacy', 'marketing'], now)
+    expect(updated).toMatchObject({
+      termsVersion: LEGAL_VERSIONS.terms, privacyVersion: LEGAL_VERSIONS.privacy, marketingAgreedAt: now.toISOString(),
+    })
+    expect(db._consents.map(c => [c.kind, c.version])).toEqual([
+      ['age_14', LEGAL_VERSIONS.terms], ['terms', LEGAL_VERSIONS.terms],
+      ['privacy', LEGAL_VERSIONS.privacy], ['marketing', LEGAL_VERSIONS.marketing],
+    ])
+  })
+
+  it('withdrawMarketing은 기록을 철회하고 사본을 비운다', async () => {
+    const { db, users } = setup()
+    const user = await users.createSignupUser({ email: 'a@x.com', password: 'password-1', displayName: '김' })
+    await users.recordConsents(user.id, ['marketing'])
+    const updated = await users.withdrawMarketing(user.id)
+    expect(updated.marketingAgreedAt).toBeNull()
+    expect(db._consents[0].withdrawnAt).not.toBeNull()
+  })
+
+  it('withdraw는 식별 정보를 지우고 로그인을 막는다', async () => {
+    const { users } = setup()
+    const user = await users.createUser({ username: 'kim', email: 'kim@x.com', displayName: '김', password: 'password-1' })
+    const out = await users.withdraw(user.id, new Date('2026-12-21T00:00:00Z'))
+    expect(out).toMatchObject({
+      username: null, email: null, displayName: WITHDRAWN_NAME, passwordHash: '', affiliation: null,
+      withdrawnAt: '2026-12-21T00:00:00.000Z', deactivatedAt: '2026-12-21T00:00:00.000Z',
+    })
+    expect(await users.verifyLogin('kim', 'password-1')).toBeNull()
+  })
+
+  it('isLastActiveMaster는 마지막 활성 마스터일 때만 true', async () => {
+    const { users } = setup()
+    const master = await users.createUser({ username: 'admin', password: 'password-1', role: 'master' })
+    const teacher = await users.createUser({ username: 't', password: 'password-1' })
+    expect(await users.isLastActiveMaster(master)).toBe(true)
+    expect(await users.isLastActiveMaster(teacher)).toBe(false)
+    await users.createUser({ username: 'admin2', password: 'password-1', role: 'master' })
+    expect(await users.isLastActiveMaster(master)).toBe(false)
+  })
+
+  it('pruneUnverifiedSignups는 7일 지난 미인증 가입 계정을 지운다', async () => {
+    const { db, users } = setup()
+    const user = await users.createSignupUser({ email: 'a@x.com', password: 'password-1', displayName: '김' })
+    await db.updateUser(user.id, { createdAt: '2026-12-13T23:59:59.000Z' })
+    await users.pruneUnverifiedSignups(new Date('2026-12-21T00:00:00Z'))
+    expect(await users.getUser(user.id)).toBeNull()
   })
 })

@@ -18,7 +18,10 @@ describe('POST /api/auth/login', () => {
     await app.users.createUser({ username: 'kim', displayName: '김선생', password: 'password-1' })
     const res = await app.request('POST', '/api/auth/login', { body: { login: 'kim', password: 'password-1' } })
     expect(res.status).toBe(200)
-    expect(res.body.user).toEqual({ id: expect.any(String), username: 'kim', email: null, displayName: '김선생', role: 'teacher', emailVerified: false })
+    expect(res.body.user).toEqual({
+      id: expect.any(String), username: 'kim', email: null, displayName: '김선생', role: 'teacher', emailVerified: false,
+      selfSignup: false, signupRole: null, affiliation: null, marketingAgreed: false, needsVerification: false, needsConsent: false,
+    })
     const cookie = res.setCookies.find(c => c.startsWith('mv_session='))
     expect(cookie).toMatch(/HttpOnly/i)
     expect(cookie).toMatch(/SameSite=Lax/i)
