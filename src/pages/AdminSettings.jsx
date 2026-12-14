@@ -4,7 +4,7 @@ import UserManagement from '../components/admin/UserManagement'
 import styles from './AdminSettings.module.css'
 
 // 폼 하나의 제출 상태(진행 중·결과 문구)를 관리한다.
-function useSubmit() {
+export function useSubmit() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null) // { kind: 'ok' | 'error', text }
 
@@ -32,12 +32,12 @@ function useSubmit() {
   return { busy, message, run }
 }
 
-function FormMessage({ message }) {
+export function FormMessage({ message }) {
   if (!message) return null
   return <p role="status" className={message.kind === 'ok' ? styles.ok : styles.error}>{message.text}</p>
 }
 
-function jsonRequest(url, method, body) {
+export function jsonRequest(url, method, body) {
   return () => adminFetch(url, {
     method,
     headers: { 'Content-Type': 'application/json' },
@@ -45,7 +45,7 @@ function jsonRequest(url, method, body) {
   })
 }
 
-function PasswordChangeForm() {
+export function PasswordChangeForm() {
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const { busy, message, run } = useSubmit()
@@ -73,7 +73,7 @@ function PasswordChangeForm() {
   )
 }
 
-function EmailForm({ initialEmail, emailVerified, onSaved }) {
+export function EmailForm({ initialEmail, emailVerified, onSaved }) {
   const [email, setEmail] = useState(initialEmail ?? '')
   const [currentPassword, setCurrentPassword] = useState('')
   const { busy, message, run } = useSubmit()
@@ -152,6 +152,7 @@ export default function AdminSettings({ profile, onLogout, onAccountChanged }) {
         </div>
         <PasswordChangeForm />
         <EmailForm initialEmail={profile.email} emailVerified={Boolean(profile.emailVerified)} onSaved={onAccountChanged} />
+        <p className={styles.formHint}><a href="/account">내 정보·탈퇴</a></p>
         {profile.isSuper && <UserManagement currentUserId={profile.id} />}
       </div>
     </div>

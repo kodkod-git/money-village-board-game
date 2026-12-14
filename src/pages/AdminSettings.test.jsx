@@ -133,4 +133,9 @@ describe('AdminSettings', () => {
     await userEvent.click(screen.getByRole('button', { name: '비밀번호 바꾸기' }))
     expect(await screen.findByText('서버에 연결하지 못했습니다')).toBeInTheDocument()
   })
+
+  it('내 정보·탈퇴 링크', () => {
+    render(<AdminSettings profile={TEACHER} onLogout={vi.fn()} onAccountChanged={vi.fn()} />)
+    expect(screen.getByRole('link', { name: '내 정보·탈퇴' })).toHaveAttribute('href', '/account')
+  })
 })

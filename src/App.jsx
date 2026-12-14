@@ -18,6 +18,7 @@ const Lobby = lazy(() => import('./pages/Lobby'))
 const Team = lazy(() => import('./pages/Team'))
 const IndividualPage = lazy(() => import('./pages/IndividualPage'))
 const RankingPage = lazy(() => import('./pages/RankingPage'))
+const AccountPage = lazy(() => import('./pages/AccountPage'))
 const OfficialRankingPage = lazy(() => import('./pages/OfficialRankingPage'))
 const EconomicReport = lazy(() => import('./pages/EconomicReport'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
@@ -55,6 +56,7 @@ export default function App() {
           <Route path="/team/:code" element={<RouteGate level="classOrTeacher"><Team /></RouteGate>} />
           <Route path="/team/:code/individual" element={<RouteGate level="classOrTeacher"><IndividualPage /></RouteGate>} />
           <Route path="/ranking" element={<RouteGate level="member"><RankingPage /></RouteGate>} />
+          <Route path="/account" element={<RouteGate level="member"><AccountPage /></RouteGate>} />
           <Route path="/ranking/official" element={<RouteGate level="classOrMember"><OfficialRankingPage /></RouteGate>} />
           <Route path="/result/:sessionId" element={<RankingPage />} />
           <Route path="/result/:sessionId/report" element={<EconomicReport />} />

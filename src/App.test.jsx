@@ -120,4 +120,14 @@ describe('App routing', () => {
     renderAt('/signup')
     expect(await screen.findByRole('heading', { name: '회원가입은 준비 중이에요' }, { timeout: 5000 })).toBeInTheDocument()
   })
+
+  it('/account 는 로그인한 회원에게 열린다', async () => {
+    renderAt('/account', { user: MEMBER })
+    expect(await screen.findByRole('heading', { name: '내 계정' }, { timeout: 5000 })).toBeInTheDocument()
+  })
+
+  it('/account 는 비로그인이면 /login?next 로 보낸다', async () => {
+    renderAt('/account')
+    expect(await screen.findByRole('button', { name: '로그인하기' }, { timeout: 5000 })).toBeInTheDocument()
+  })
 })

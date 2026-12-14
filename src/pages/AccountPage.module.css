@@ -1,0 +1,7 @@
+.page { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
+.title { font-size: 22px; margin: 0; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.withdrawOpen { align-self: flex-start; background: none; border: none; color: #cf222e; text-decoration: underline; cursor: pointer; font-size: 13px; }
+.danger { border: 1px solid #ffcecb; }
+.withdrawBtn { margin-top: 8px; padding: 8px 14px; border: none; border-radius: 8px; background: #cf222e; color: #fff; cursor: pointer; }
+.withdrawBtn:disabled { opacity: 0.5; }
