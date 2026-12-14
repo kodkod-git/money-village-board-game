@@ -122,3 +122,36 @@ describe('DELETE /api/admin/users/:id', () => {
     expect((await app.request('DELETE', '/api/admin/users/nope', { cookie })).status).toBe(404)
   })
 })
+
+describe('회원 관리와 가입 회원', () => {
+  it('목록에 가입 회원 필드가 있다', async () => {
+    app = await startAuthApp()
+    const { cookie } = await app.loginAs({ role: 'master', username: 'admin' })
+    await app.users.createSignupUser({ email: 'p@x.com', password: 'password-1', displayName: '부모', signupRole: 'teacher' })
+    const res = await app.request('GET', '/api/admin/users', { cookie })
+    expect(res.body.users.find(u => u.email === 'p@x.com')).toMatchObject({
+      selfSignup: true, signupRole: 'teacher', emailVerified: false, withdrawnAt: null,
+    })
+  })
+
+  it('탈퇴한 계정은 역할 변경·비활성화가 409 WITHDRAWN', async () => {
+    app = await startAuthApp()
+    const { cookie } = await app.loginAs({ role: 'master', username: 'admin' })
+    const target = await app.users.createUser({ username: 'gone', password: 'password-1' })
+    await app.users.withdraw(target.id)
+    const patch = await app.request('PATCH', `/api/admin/users/${target.id}`, { cookie, body: { role: 'teacher' } })
+    expect(patch.status).toBe(409)
+    expect(patch.body.code).toBe('WITHDRAWN')
+    expect((await app.request('DELETE', `/api/admin/users/${target.id}`, { cookie })).status).toBe(409)
+  })
+
+  it('역할 변경·비활성화를 접속 기록에 남긴다', async () => {
+    app = await startAuthApp()
+    const { cookie } = await app.loginAs({ role: 'master', username: 'admin' })
+    const target = await app.users.createUser({ username: 't', password: 'password-1', role: 'member' })
+    await app.request('PATCH', `/api/admin/users/${target.id}`, { cookie, body: { role: 'teacher' } })
+    await app.request('DELETE', `/api/admin/users/${target.id}`, { cookie })
+    await new Promise(resolve => setImmediate(resolve))
+    expect(app.db._authEvents.map(e => e.type)).toEqual(expect.arrayContaining(['role_change', 'deactivate']))
+  })
+})

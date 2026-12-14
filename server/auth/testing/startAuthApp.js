@@ -9,6 +9,7 @@ import { createAuthRouter } from '../routes.js'
 import { createUserAdminRouter } from '../userAdminRoutes.js'
 import { createEmailTokenService } from '../emailTokens.js'
 import { createSignupRouter } from '../signupRoutes.js'
+import { createAccountRouter } from '../accountRoutes.js'
 import { createAuthEvents } from '../authEvents.js'
 import { createMailer } from '../../mail/mailer.js'
 
@@ -17,7 +18,7 @@ const pass = (_req, _res, next) => next()
 export async function startAuthApp({
   loginLimiters = [], passwordLimiter = pass, accountLimiter = pass,
   emailSendLimiter = pass, resetRequestLimiters = [], tokenLimiter = pass,
-  signupOpen = () => true, signupLimiters = [], mailerOverride = null,
+  signupOpen = () => true, signupLimiters = [], mailerOverride = null, withdrawLimiter = pass,
 } = {}) {
   const db = createMemoryAuthDb()
   const users = createUserService(db)
@@ -38,7 +39,8 @@ export async function startAuthApp({
   app.use('/api/auth', createSignupRouter({
     users, emailTokens, mailer, appOrigin: 'http://localhost:5173', authEvents, signupOpen, signupLimiters,
   }))
-  app.use('/api/admin/users', createUserAdminRouter({ users, sessions, accountLimiter }))
+  app.use('/api/auth', createAccountRouter({ users, sessions, emailTokens, authEvents, secureCookies: false, withdrawLimiter }))
+  app.use('/api/admin/users', createUserAdminRouter({ users, sessions, accountLimiter, authEvents }))
 
 app.use((err, _req, res, _next) => {
   console.error(err)

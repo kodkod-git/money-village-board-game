@@ -2,6 +2,7 @@
 import express from 'express'
 import { publicUser, isValidEmail, ROLES, MIN_PASSWORD_LENGTH } from './users.js'
 import { requireRole } from './middleware.js'
+import { noopAuthEvents } from './authEvents.js'
 
 function adminView(user) {
   return {
@@ -9,6 +10,7 @@ function adminView(user) {
     createdAt: user.createdAt ?? null,
     lastLoginAt: user.lastLoginAt ?? null,
     deactivatedAt: user.deactivatedAt ?? null,
+    withdrawnAt: user.withdrawnAt ?? null,
   }
 }
 
@@ -20,12 +22,9 @@ function optionalString(v) {
   return v === undefined || v === null || v === '' || typeof v === 'string'
 }
 
-async function isLastActiveMaster(users, target) {
-  if (target.role !== 'master' || target.deactivatedAt) return false
-  return (await users.countActiveMasters()) <= 1
-}
+const WITHDRAWN = { error: '탈퇴한 계정입니다', code: 'WITHDRAWN' }
 
-export function createUserAdminRouter({ users, sessions, accountLimiter }) {
+export function createUserAdminRouter({ users, sessions, accountLimiter, authEvents = noopAuthEvents }) {
   const router = express.Router()
   router.use(requireRole('master'))
 
@@ -58,13 +57,15 @@ export function createUserAdminRouter({ users, sessions, accountLimiter }) {
     if (!ROLES.includes(role)) return res.status(400).json({ error: '역할이 올바르지 않습니다' })
     const target = await users.getUser(req.params.id)
     if (!target) return res.status(404).json({ error: '계정을 찾을 수 없습니다' })
+    if (target.withdrawnAt) return res.status(409).json(WITHDRAWN)
     if (isSelf(req)) return res.status(400).json({ error: '자기 역할은 바꿀 수 없습니다' })
-    if (role !== 'master' && (await isLastActiveMaster(users, target))) {
+    if (role !== 'master' && (await users.isLastActiveMaster(target))) {
       return res.status(409).json({ error: '마지막 마스터는 강등할 수 없습니다' })
     }
     const updated = await users.updateRole(target.id, role)
     if (!updated) return res.status(404).json({ error: '계정을 찾을 수 없습니다' })
     await sessions.deleteUserSessions(target.id)
+    authEvents.record('role_change', { userId: target.id, ip: req.ip })
     res.json({ user: adminView(updated) })
   })
 
@@ -72,10 +73,12 @@ export function createUserAdminRouter({ users, sessions, accountLimiter }) {
     if (isSelf(req)) return res.status(400).json({ error: '자기 계정은 비활성화할 수 없습니다' })
     const target = await users.getUser(req.params.id)
     if (!target) return res.status(404).json({ error: '계정을 찾을 수 없습니다' })
-    if (await isLastActiveMaster(users, target)) return res.status(409).json({ error: '마지막 마스터는 비활성화할 수 없습니다' })
+    if (target.withdrawnAt) return res.status(409).json(WITHDRAWN)
+    if (await users.isLastActiveMaster(target)) return res.status(409).json({ error: '마지막 마스터는 비활성화할 수 없습니다' })
     const deactivated = await users.deactivate(target.id)
     if (!deactivated) return res.status(404).json({ error: '계정을 찾을 수 없습니다' })
     await sessions.deleteUserSessions(target.id)
+    authEvents.record('deactivate', { userId: target.id, ip: req.ip })
     res.status(204).end()
   })
 
