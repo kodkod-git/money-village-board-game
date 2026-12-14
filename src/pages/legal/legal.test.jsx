@@ -25,6 +25,13 @@ describe('약관·처리방침', () => {
     }
   })
 
+  it('긴 문서라 페이지 전체를 스크롤한다 (home-mode)', () => {
+    const { unmount } = renderPage(PrivacyPage)
+    expect(document.body.classList.contains('home-mode')).toBe(true)
+    unmount()
+    expect(document.body.classList.contains('home-mode')).toBe(false)
+  })
+
   it('가입 준비 전에는 초안 표시가 보인다', () => {
     renderPage(TermsPage)
     if (!SIGNUP_READY) expect(screen.getByText('초안 — 전문가 검토 전')).toBeInTheDocument()

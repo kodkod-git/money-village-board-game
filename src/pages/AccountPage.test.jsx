@@ -67,6 +67,7 @@ describe('AccountPage', () => {
 
   it('비밀번호 변경과 이메일 폼이 있다', () => {
     renderPage()
+    expect(document.body.classList.contains('home-mode')).toBe(true)
     expect(screen.getByRole('heading', { name: '비밀번호 변경' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '이메일' })).toBeInTheDocument()
   })

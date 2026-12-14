@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import useBodyClass from '../hooks/useBodyClass'
 import { PasswordChangeForm, EmailForm, useSubmit, FormMessage, jsonRequest } from './AdminSettings'
 import settingsStyles from './AdminSettings.module.css'
 import styles from './AccountPage.module.css'
@@ -101,6 +102,8 @@ function WithdrawSection({ onWithdrawn }) {
 export default function AccountPage() {
   const { user, refresh, setUser, clearUser } = useAuth()
   const navigate = useNavigate()
+  // 폼이 여러 개라 폰 프레임을 벗어나 페이지 전체를 스크롤한다.
+  useBodyClass('home-mode')
   if (!user) return null
 
   // 응답에 최신 사용자 정보가 있으면 그대로 쓰고, 없을 때만 다시 불러온다.

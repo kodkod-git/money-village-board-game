@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom'
+import useBodyClass from '../../hooks/useBodyClass'
 import { SIGNUP_READY } from '../../../shared/legalVersions.js'
 import styles from './Legal.module.css'
 
+// 긴 문서라 앱 공통 폰 프레임을 벗어나 홈페이지처럼 페이지 전체를 스크롤한다.
 export default function LegalLayout({ title, version, children }) {
+  useBodyClass('home-mode')
   return (
     <main className={styles.page}>
       <article className={styles.doc}>
