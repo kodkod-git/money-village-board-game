@@ -147,6 +147,16 @@ describe('가입 회원 표시', () => {
     expect(within(row).getByRole('combobox')).toBeDisabled()
   })
 
+  it('미인증 가입 회원은 교사·마스터로 올릴 수 없다', async () => {
+    renderList()
+    const select = await screen.findByLabelText('t@x.com 역할')
+    expect(within(select).getByRole('option', { name: '일반 회원' })).toBeEnabled()
+    expect(within(select).getByRole('option', { name: '교사' })).toBeDisabled()
+    expect(within(select).getByRole('option', { name: '마스터' })).toBeDisabled()
+    const verified = screen.getByLabelText('p@x.com 역할')
+    expect(within(verified).getByRole('option', { name: '교사' })).toBeEnabled()
+  })
+
   it('교사 신청만 보기', async () => {
     renderList()
     await screen.findByText('부모')

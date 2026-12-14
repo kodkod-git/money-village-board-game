@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import SignupPage from './SignupPage'
+import { TestAuthProvider } from '../auth/AuthProvider'
 import { LEGAL_VERSIONS } from '../../shared/legalVersions.js'
 
 function reply(status, body) {
@@ -17,8 +18,8 @@ function mockApi({ enabled = true, signup = () => reply(202, { message: '메일�
   })
 }
 
-function renderPage() {
-  return render(<MemoryRouter><SignupPage /></MemoryRouter>)
+function renderPage({ user = null } = {}) {
+  return render(<TestAuthProvider user={user}><MemoryRouter><SignupPage /></MemoryRouter></TestAuthProvider>)
 }
 
 async function fillAll() {
@@ -37,6 +38,13 @@ describe('SignupPage', () => {
     mockApi({ enabled: false })
     renderPage()
     expect(await screen.findByRole('heading', { name: '회원가입은 준비 중이에요' })).toBeInTheDocument()
+  })
+
+  it('이미 로그인되어 있으면 가입 폼 대신 안내와 내 정보 링크', async () => {
+    renderPage({ user: { id: 'u', email: 'kim@x.com', role: 'member' } })
+    expect(await screen.findByText('이미 로그인되어 있어요')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '내 정보로' })).toHaveAttribute('href', '/account')
+    expect(screen.queryByLabelText('이메일')).toBeNull()
   })
 
   it('만 14세 미만이면 가입 대신 안내', async () => {

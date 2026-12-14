@@ -4,7 +4,7 @@ import { useAuth } from './AuthProvider'
 import { postJson } from './postJson'
 import { LEGAL_VERSIONS } from '../../shared/legalVersions.js'
 import styles from '../pages/NameInput.module.css'
-import loginStyles from '../pages/LoginPage.module.css'
+import signupStyles from '../pages/SignupPage.module.css'
 
 async function putJson(url, body) {
   try {
@@ -35,17 +35,26 @@ function PendingVerification() {
   const [message, setMessage] = useState('')
   const [fixing, setFixing] = useState(false)
   const [nextEmail, setNextEmail] = useState('')
+  const [shownEmail, setShownEmail] = useState(user?.email ?? '')
+  const [busy, setBusy] = useState(false)
 
   async function resend() {
+    setBusy(true)
     const result = await postJson('/api/auth/email/verify/send')
+    setBusy(false)
+    if (result.ok && result.data?.email) setShownEmail(result.data.email)
     setMessage(result.ok ? '메일을 보냈어요. 메일함을 확인해 주세요' : (result.data?.error ?? '메일을 보내지 못했어요'))
   }
 
   async function fix(e) {
     e.preventDefault()
+    setBusy(true)
     const result = await putJson('/api/auth/me/email', { email: nextEmail.trim() })
+    setBusy(false)
     if (result.ok) {
-      setMessage(`${result.data?.pendingEmail ?? nextEmail.trim()}(으)로 인증 메일을 보냈어요. 메일함을 확인해 주세요`)
+      const sentTo = result.data?.pendingEmail ?? nextEmail.trim()
+      setShownEmail(sentTo)
+      setMessage(`${sentTo}(으)로 인증 메일을 보냈어요. 메일함을 확인해 주세요`)
       setFixing(false)
     } else {
       setMessage(result.data?.error ?? '주소를 바꾸지 못했어요')
@@ -53,16 +62,16 @@ function PendingVerification() {
   }
 
   return (
-    <Shell title="이메일 인증이 필요해요" subtitle={`${user?.email ?? ''}(으)로 보낸 메일의 링크를 눌러 주세요`}>
-      <button type="button" className={styles.gradBtn} onClick={resend}>인증 메일 다시 보내기</button>
-      {!fixing && <button type="button" className={loginStyles.hint} onClick={() => setFixing(true)}>주소 바로잡기</button>}
+    <Shell title="이메일 인증이 필요해요" subtitle={`${shownEmail}(으)로 보낸 메일의 링크를 눌러 주세요`}>
+      <button type="button" className={styles.gradBtn} disabled={busy} onClick={resend}>인증 메일 다시 보내기</button>
+      {!fixing && <button type="button" className={signupStyles.linkBtn} disabled={busy} onClick={() => setFixing(true)}>주소 바로잡기</button>}
       {fixing && (
         <form onSubmit={fix}>
           <label>
             <span>새 이메일</span>
             <input type="email" value={nextEmail} onChange={e => setNextEmail(e.target.value)} />
           </label>
-          <button type="submit" className={styles.gradBtn}>이 주소로 보내기</button>
+          <button type="submit" className={styles.gradBtn} disabled={busy}>이 주소로 보내기</button>
         </form>
       )}
       {message && <p role="status">{message}</p>}

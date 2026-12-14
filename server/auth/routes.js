@@ -155,8 +155,12 @@ export function createAuthRouter({
     const { email, emailVerifiedAt } = req.user
     if (!email) return res.status(400).json({ error: '등록된 이메일이 없습니다', code: 'NO_EMAIL' })
     if (emailVerifiedAt) return res.status(400).json(ALREADY_VERIFIED)
-    if (!(await sendVerifyMail(res, req.user, email, verifyEmailMail))) return
-    res.status(202).json({ pendingEmail: email })
+    // 가입 회원이 주소를 바로잡았다면 바로잡은 주소(아직 인증 전인 가장 최근 링크의 주소)로 보낸다.
+    const target = req.user.selfSignup
+      ? ((await emailTokens.pendingEmail(req.user.id, 'verify_email')) ?? email)
+      : email
+    if (!(await sendVerifyMail(res, req.user, target, verifyEmailMail))) return
+    res.status(202).json({ pendingEmail: target, email: target })
   })
 
   // 로그인 없이 쓸 수 있다 (메일을 다른 기기에서 열 수 있으므로). 토큰은 본문으로만 받는다.
@@ -166,13 +170,13 @@ export function createAuthRouter({
     const user = await users.getUser(found.userId)
     if (!user || user.deactivatedAt) return res.status(400).json(INVALID_TOKEN)
     try {
-      const firstVerification = user.selfSignup && !user.emailVerifiedAt
+      const firstVerification = Boolean(user.selfSignup && !user.emailVerifiedAt)
       const updated = await users.confirmEmail(user.id, found.email)
       // 가입 계정의 첫 인증: 인증 전에 만들어진 세션은 모두 끊는다 (다시 로그인해야 한다).
       if (firstVerification) await sessions.deleteUserSessions(user.id)
       await sessions.evictUser(user.id)
       authEvents.record('email_verified', { userId: user.id, ip: req.ip })
-      res.json({ email: updated.email })
+      res.json(firstVerification ? { email: updated.email, signupCompleted: true } : { email: updated.email })
     } catch (err) {
       if (err?.code === '23505') return res.status(409).json({ error: '이미 다른 계정이 쓰는 이메일이에요', code: 'EMAIL_TAKEN' })
       throw err

@@ -52,18 +52,23 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
+  // 로그인 정보를 화면에서 지우고 소켓을 비로그인 상태로 다시 잇는다.
+  const clearUser = useCallback(() => {
+    setUser(null)
+    reconnectSharedSocket()
+  }, [])
+
   const logout = useCallback(async () => {
     try {
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })
     } catch {
       // 서버에 닿지 않아도 화면에서는 로그아웃한다.
     } finally {
-      setUser(null)
-      reconnectSharedSocket()
+      clearUser()
     }
-  }, [])
+  }, [clearUser])
 
-  const value = useMemo(() => ({ user, loading, refresh, login, logout, setUser }), [user, loading, refresh, login, logout])
+  const value = useMemo(() => ({ user, loading, refresh, login, logout, setUser, clearUser }), [user, loading, refresh, login, logout, clearUser])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
@@ -82,6 +87,7 @@ export function TestAuthProvider({ user = null, loading = false, children, ...ov
     login: async () => ({ ok: true, user }),
     logout: async () => {},
     setUser: () => {},
+    clearUser: () => {},
     ...overrides,
   }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

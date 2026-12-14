@@ -46,6 +46,30 @@ describe('PendingAccount verify', () => {
     expect(await screen.findByText('fixed@x.com(으)로 인증 메일을 보냈어요', { exact: false })).toBeInTheDocument()
   })
 
+  it('주소를 바로잡은 뒤에는 안내 문구가 바뀐 주소를 보여 주고, 다시 보내기 응답의 주소도 따른다', async () => {
+    global.fetch.mockImplementation(url => (url === '/api/auth/email/verify/send'
+      ? reply(202, { pendingEmail: 'later@x.com', email: 'later@x.com' })
+      : reply(202, { pendingEmail: 'fixed@x.com' })))
+    renderPending('verify')
+    await userEvent.click(screen.getByRole('button', { name: '주소 바로잡기' }))
+    await userEvent.type(screen.getByLabelText('새 이메일'), 'fixed@x.com')
+    await userEvent.click(screen.getByRole('button', { name: '이 주소로 보내기' }))
+    expect(await screen.findByText('fixed@x.com(으)로 보낸 메일의 링크를 눌러 주세요')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '인증 메일 다시 보내기' }))
+    expect(await screen.findByText('later@x.com(으)로 보낸 메일의 링크를 눌러 주세요')).toBeInTheDocument()
+  })
+
+  it('요청 중에는 다시 보내기와 주소 바로잡기가 잠긴다', async () => {
+    let finish
+    global.fetch.mockImplementation(() => new Promise(resolve => { finish = () => resolve({ ok: true, status: 202, json: () => Promise.resolve({ email: 'kim@x.com' }) }) }))
+    renderPending('verify')
+    await userEvent.click(screen.getByRole('button', { name: '인증 메일 다시 보내기' }))
+    expect(screen.getByRole('button', { name: '인증 메일 다시 보내기' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '주소 바로잡기' })).toBeDisabled()
+    finish()
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: '인증 메일 다시 보내기' })).toBeEnabled())
+  })
+
   it('로그아웃', async () => {
     const { logout } = renderPending('verify')
     await userEvent.click(screen.getByRole('button', { name: '로그아웃' }))

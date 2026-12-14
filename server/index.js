@@ -91,9 +91,10 @@ app.use((_req, res, next) => {
 app.use((req, res, next) => cors({
   origin: (origin, cb) => cb(null, isOriginAllowed(origin, allowedOrigins, req.headers.host)),
 })(req, res, next))
-app.use(express.json())
 // CSP 위반 보고: 브라우저가 보내는 요청이라 Origin 확인·세션 앞에 둔다. IP당 10분 60회.
+// 전역 express.json() 앞에 둬서, 보고용 16KB 제한 파서가 모든 보고 형식에 적용되게 한다.
 app.use('/api/csp-report', createCspReportRouter({ limiter: createLimiter({ key: 'ip', limit: 60, skipSuccessful: false }) }))
+app.use(express.json())
 app.use('/api', loadSession)
 app.use('/api', requireSameOrigin(allowedOrigins))
 app.use('/api', createClassPassLoader({ secret: classPassSecret }))

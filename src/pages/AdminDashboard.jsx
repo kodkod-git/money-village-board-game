@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth, isStaffRole } from '../auth/AuthProvider'
+import PendingAccount, { pendingOf } from '../auth/PendingAccount'
 import AdminClassList from './AdminClassList'
 import AdminClassDashboard from './AdminClassDashboard'
 import AdminRankingView from './AdminRankingView'
@@ -43,9 +44,10 @@ export default function AdminDashboard() {
   // 로그인 화면은 다른 페이지들과 동일하게 폰 프레임 카드 안에 보여주고,
   // 로그인 이후(수업 목록/수업 대시보드)에만 화면 전체를 쓰는 관리자 모드로 전환한다.
   useEffect(() => {
-    document.body.classList.toggle('admin-mode', Boolean(profile))
+    // 인증·약관 동의가 남은 가입 교사에게는 관리자 화면 대신 안내가 보이므로 관리자 모드로 바꾸지 않는다.
+    document.body.classList.toggle('admin-mode', Boolean(profile) && !pendingOf(user))
     return () => document.body.classList.remove('admin-mode')
-  }, [profile])
+  }, [profile, user])
 
   // 로그인이 없거나 풀리면 로그인 화면으로 보낸다.
   useEffect(() => {
@@ -74,6 +76,8 @@ export default function AdminDashboard() {
   }
 
   if (loading || !user) return null
+  const pending = pendingOf(user)
+  if (pending) return <PendingAccount reason={pending} />
   if (!profile) {
     return (
       <div className={styles.noPermission}>

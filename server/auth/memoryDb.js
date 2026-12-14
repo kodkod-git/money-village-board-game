@@ -80,6 +80,14 @@ export function createMemoryAuthDb() {
     async deleteUnusedEmailTokens(userId, purpose) {
       for (const [id, t] of emailTokens) if (t.userId === userId && t.purpose === purpose && !t.usedAt) emailTokens.delete(id)
     },
+    // 삽입 순서가 곧 생성 순서다. 가장 나중에 넣은 미사용·미만료 토큰.
+    async findLatestUnusedEmailToken(userId, purpose, nowIso) {
+      let latest = null
+      for (const t of emailTokens.values()) {
+        if (t.userId === userId && t.purpose === purpose && !t.usedAt && t.expiresAt > nowIso) latest = t
+      }
+      return latest ? { email: latest.email, userId: latest.userId } : null
+    },
     async consumeEmailToken(id, purpose, nowIso) {
       const t = emailTokens.get(id)
       if (!t || t.purpose !== purpose || t.usedAt || t.expiresAt <= nowIso) return null

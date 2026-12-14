@@ -545,6 +545,25 @@ describe('가입 회원 잠금과 접속 기록', () => {
     expect(app.mailer.sent.map(m => m.to)).toEqual(['fixed@x.com'])
   })
 
+  it('주소를 바로잡은 뒤 인증 메일을 다시 보내면 바로잡은 주소로 간다', async () => {
+    app = await startAuthApp()
+    const { cookie } = await signupUser(app)
+    await app.request('PUT', '/api/auth/me/email', { cookie, body: { email: 'fixed@x.com' } })
+    const res = await app.request('POST', '/api/auth/email/verify/send', { cookie })
+    expect(res.status).toBe(202)
+    expect(res.body.email).toBe('fixed@x.com')
+    expect(app.mailer.sent.map(m => m.to)).toEqual(['fixed@x.com', 'fixed@x.com'])
+  })
+
+  it('가입 계정의 첫 인증은 signupCompleted를 알리고 세션을 끊는다', async () => {
+    app = await startAuthApp()
+    const { cookie } = await signupUser(app)
+    await app.request('POST', '/api/auth/email/verify/send', { cookie })
+    const res = await app.request('POST', '/api/auth/email/verify', { body: { token: tokenFrom(app.mailer.sent.at(-1)) } })
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ email: 'kim@x.com', signupCompleted: true })
+  })
+
   it('인증된 가입 회원이 주소를 바꿀 때는 비밀번호를 묻는다', async () => {
     app = await startAuthApp()
     const { cookie } = await signupUser(app, { verified: true })

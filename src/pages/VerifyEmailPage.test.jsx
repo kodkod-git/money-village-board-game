@@ -44,6 +44,14 @@ describe('VerifyEmailPage', () => {
     expect(refresh).toHaveBeenCalled()
   })
 
+  it('가입 계정의 첫 인증이면 다시 로그인하라고 알려 준다', async () => {
+    global.fetch.mockImplementation(() => reply(200, { email: 'kim@x.com', signupCompleted: true }))
+    renderAt('/verify-email?token=tok')
+    expect(await screen.findByRole('heading', { name: '가입이 끝났어요' })).toBeInTheDocument()
+    expect(screen.getByText('다시 로그인해 주세요')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '로그인하기' })).toHaveAttribute('href', '/login')
+  })
+
   it('만료면 안내하고, 로그인 상태면 다시 보내기 버튼', async () => {
     global.fetch.mockImplementation(url => (url === '/api/auth/email/verify'
       ? reply(400, { code: 'INVALID_TOKEN' })

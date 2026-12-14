@@ -14,7 +14,7 @@ function ProfileForm({ user, onSaved }) {
   async function handleSubmit(e) {
     e.preventDefault()
     const result = await run(jsonRequest('/api/auth/me/profile', 'PUT', { displayName, signupRole, affiliation }), '저장했어요')
-    if (result) onSaved()
+    if (result) onSaved(result)
   }
 
   return (
@@ -24,15 +24,17 @@ function ProfileForm({ user, onSaved }) {
         <span className={settingsStyles.label}>표시 이름</span>
         <input className={settingsStyles.input} maxLength={20} value={displayName} onChange={e => setDisplayName(e.target.value)} />
       </label>
-      <label className={settingsStyles.field}>
-        <span className={settingsStyles.label}>역할</span>
-        <select className={settingsStyles.input} value={signupRole} onChange={e => setSignupRole(e.target.value)}>
-          <option value="">선택 안 함</option>
-          <option value="parent">학부모</option>
-          <option value="teacher">교사</option>
-          <option value="other">기타</option>
-        </select>
-      </label>
+      {user.selfSignup && (
+        <label className={settingsStyles.field}>
+          <span className={settingsStyles.label}>역할</span>
+          <select className={settingsStyles.input} value={signupRole} onChange={e => setSignupRole(e.target.value)}>
+            <option value="">선택 안 함</option>
+            <option value="parent">학부모</option>
+            <option value="teacher">교사</option>
+            <option value="other">기타</option>
+          </select>
+        </label>
+      )}
       <label className={settingsStyles.field}>
         <span className={settingsStyles.label}>소속</span>
         <input className={settingsStyles.input} maxLength={40} value={affiliation} onChange={e => setAffiliation(e.target.value)} />
@@ -49,7 +51,7 @@ function MarketingToggle({ agreed, onSaved }) {
   async function handleChange(e) {
     const next = e.target.checked
     const result = await run(jsonRequest('/api/auth/me/marketing', 'PUT', { agreed: next }), next ? '소식 수신에 동의했어요' : '소식 수신 동의를 철회했어요')
-    if (result) onSaved()
+    if (result) onSaved(result)
   }
 
   return (
@@ -97,20 +99,26 @@ function WithdrawSection({ onWithdrawn }) {
 }
 
 export default function AccountPage() {
-  const { user, refresh } = useAuth()
+  const { user, refresh, setUser, clearUser } = useAuth()
   const navigate = useNavigate()
   if (!user) return null
 
-  async function handleWithdrawn() {
-    await refresh?.()
+  // 응답에 최신 사용자 정보가 있으면 그대로 쓰고, 없을 때만 다시 불러온다.
+  function handleSaved(result) {
+    if (result?.user) setUser(result.user)
+    else refresh?.()
+  }
+
+  function handleWithdrawn() {
+    clearUser()
     navigate('/', { replace: true })
   }
 
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>내 계정</h1>
-      <ProfileForm user={user} onSaved={() => refresh?.()} />
-      <MarketingToggle agreed={Boolean(user.marketingAgreed)} onSaved={() => refresh?.()} />
+      <ProfileForm user={user} onSaved={handleSaved} />
+      <MarketingToggle agreed={Boolean(user.marketingAgreed)} onSaved={handleSaved} />
       <PasswordChangeForm />
       <EmailForm initialEmail={user.email} emailVerified={Boolean(user.emailVerified)} onSaved={() => refresh?.()} />
       <WithdrawSection onWithdrawn={handleWithdrawn} />

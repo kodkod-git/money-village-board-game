@@ -25,6 +25,7 @@ export default function VerifyEmailPage() {
   const { user, refresh } = useAuth()
   const [status, setStatus] = useState(token ? 'pending' : 'invalid')
   const [resendMessage, setResendMessage] = useState('')
+  const [signupCompleted, setSignupCompleted] = useState(false)
   const started = useRef(false)
 
   useEffect(() => {
@@ -33,6 +34,7 @@ export default function VerifyEmailPage() {
     started.current = true
     postJson('/api/auth/email/verify', { token }).then(result => {
       if (result.ok) {
+        setSignupCompleted(Boolean(result.data?.signupCompleted))
         setStatus('ok')
         refresh?.()
       } else if (result.status === 409) {
@@ -50,7 +52,9 @@ export default function VerifyEmailPage() {
     setResendMessage(result.ok ? '메일을 보냈어요. 메일함을 확인해 주세요' : (result.data?.error ?? '메일을 보내지 못했어요'))
   }
 
-  const [title, subtitle] = TITLES[status]
+  const [title, subtitle] = status === 'ok' && signupCompleted
+    ? ['가입이 끝났어요', '다시 로그인해 주세요']
+    : TITLES[status]
   const canResend = Boolean(user) && (status === 'expired' || status === 'invalid')
 
   return (
@@ -63,6 +67,7 @@ export default function VerifyEmailPage() {
         <div className={styles.card}>
           {canResend && <button type="button" className={styles.gradBtn} onClick={handleResend}>인증 메일 다시 보내기</button>}
           {resendMessage && <p role="status">{resendMessage}</p>}
+          {status === 'ok' && signupCompleted && <p className={loginStyles.hint}><Link to="/login">로그인하기</Link></p>}
           <p className={loginStyles.hint}><Link to="/">홈으로</Link></p>
         </div>
       )}

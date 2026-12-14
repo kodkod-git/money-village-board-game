@@ -216,7 +216,9 @@ export default function UserManagement({ currentUserId }) {
                         disabled={withdrawn || inactive || isSelf || busyId === user.id}
                         onChange={e => changeRole(user, e.target.value)}
                       >
-                        {Object.entries(ROLE_LABELS).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+                        {Object.entries(ROLE_LABELS).map(([value, text]) => (
+                          <option key={value} value={value} disabled={value !== 'member' && user.selfSignup && !user.emailVerified}>{text}</option>
+                        ))}
                       </select>
                     </td>
                     <td>{formatDate(user.createdAt)}</td>

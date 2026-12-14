@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import useBodyClass from '../hooks/useBodyClass'
 import useSignupConfig from '../auth/useSignupConfig'
+import { useAuth } from '../auth/AuthProvider'
 import { postJson } from '../auth/postJson'
 import { LEGAL_VERSIONS } from '../../shared/legalVersions.js'
 import nameStyles from './NameInput.module.css'
@@ -30,6 +31,7 @@ function Shell({ title, subtitle, children }) {
 
 export default function SignupPage() {
   const config = useSignupConfig()
+  const { user } = useAuth()
   const [under14, setUnder14] = useState(false)
   const [age14, setAge14] = useState(false)
   const [consents, setConsents] = useState({ terms: false, privacy: false, marketing: false })
@@ -38,6 +40,13 @@ export default function SignupPage() {
   const [busy, setBusy] = useState(false)
   const [sentTo, setSentTo] = useState(null)
 
+  if (user) {
+    return (
+      <Shell title="이미 로그인되어 있어요" subtitle="새로 가입하려면 먼저 로그아웃해 주세요">
+        <p className={loginStyles.hint}><Link to="/account">내 정보로</Link></p>
+      </Shell>
+    )
+  }
   if (config.loading) return null
   if (!config.signupEnabled) {
     return (

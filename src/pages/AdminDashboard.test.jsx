@@ -40,6 +40,17 @@ afterEach(() => {
 })
 
 describe('AdminDashboard', () => {
+  it('약관 동의가 필요한 가입 교사는 대시보드 대신 동의 화면을 본다', () => {
+    renderDashboard({ ...TEACHER, selfSignup: true, needsConsent: true })
+    expect(screen.getByRole('heading', { name: '약관이 바뀌었어요' })).toBeInTheDocument()
+    expect(document.body.classList.contains('admin-mode')).toBe(false)
+  })
+
+  it('이메일 인증이 필요한 가입 교사는 인증 안내를 본다', () => {
+    renderDashboard({ ...TEACHER, selfSignup: true, needsVerification: true })
+    expect(screen.getByRole('heading', { name: '이메일 인증이 필요해요' })).toBeInTheDocument()
+  })
+
   it('로그인 상태가 아니면 admin-mode 바디 클래스가 없다', () => {
     const { unmount } = renderDashboard(null)
     expect(document.body.classList.contains('admin-mode')).toBe(false)

@@ -84,6 +84,17 @@ describe('createEmailTokenService', () => {
     expect(await tokens.consume(other, 'verify_email')).not.toBeNull()
   })
 
+  it('pendingEmail은 가장 최근 미사용·미만료 토큰의 주소를 돌려준다', async () => {
+    const { tokens, advance } = setup()
+    expect(await tokens.pendingEmail('u1', 'verify_email')).toBeNull()
+    await tokens.issue('u1', 'verify_email', 'a@x.com')
+    advance(1000)
+    await tokens.issue('u1', 'verify_email', 'b@x.com')
+    expect(await tokens.pendingEmail('u1', 'verify_email')).toBe('b@x.com')
+    advance(TOKEN_TTL_MS.verify_email)
+    expect(await tokens.pendingEmail('u1', 'verify_email')).toBeNull()
+  })
+
   it('모르는 목적이면 발급하지 않는다', async () => {
     const { tokens } = setup()
     await expect(tokens.issue('u1', 'other', 'a@x.com')).rejects.toThrow('purpose')

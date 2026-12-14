@@ -144,6 +144,19 @@ export function createSupabaseAuthDb(supabase) {
       const { error } = await emailTokens().delete().eq('user_id', userId).eq('purpose', purpose).is('used_at', null)
       if (error) throw error
     },
+    async findLatestUnusedEmailToken(userId, purpose, nowIso) {
+      const { data, error } = await emailTokens()
+        .select('email, created_at')
+        .eq('user_id', userId)
+        .eq('purpose', purpose)
+        .is('used_at', null)
+        .gt('expires_at', nowIso)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      if (error) throw error
+      return data ? { email: data.email, createdAt: data.created_at } : null
+    },
     // 조건부 UPDATE 한 번으로 "아직 안 썼고 만료 전"인 토큰만 사용 처리한다. 동시에 두 번 눌러도 한 번만 성공한다.
     async consumeEmailToken(id, purpose, nowIso) {
       const { data, error } = await emailTokens()

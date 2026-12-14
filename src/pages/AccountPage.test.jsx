@@ -14,9 +14,9 @@ const USER = {
   selfSignup: true, signupRole: 'parent', affiliation: '학원', marketingAgreed: false, needsVerification: false, needsConsent: false,
 }
 
-function renderPage({ refresh = vi.fn() } = {}) {
+function renderPage({ refresh = vi.fn(), setUser = vi.fn(), clearUser = vi.fn(), user = USER } = {}) {
   render(
-    <TestAuthProvider user={USER} refresh={refresh}>
+    <TestAuthProvider user={user} refresh={refresh} setUser={setUser} clearUser={clearUser}>
       <MemoryRouter initialEntries={['/account']}>
         <Routes>
           <Route path="/account" element={<AccountPage />} />
@@ -25,7 +25,7 @@ function renderPage({ refresh = vi.fn() } = {}) {
       </MemoryRouter>
     </TestAuthProvider>
   )
-  return { refresh }
+  return { refresh, setUser, clearUser }
 }
 
 function section(name) {
@@ -38,7 +38,8 @@ beforeEach(() => {
 
 describe('AccountPage', () => {
   it('내 정보 수정은 PUT /api/auth/me/profile', async () => {
-    const { refresh } = renderPage()
+    global.fetch.mockImplementation(() => reply(200, { user: { ...USER, displayName: '이' } }))
+    const { refresh, setUser } = renderPage()
     const profile = section('내 정보')
     await userEvent.clear(profile.getByLabelText('표시 이름'))
     await userEvent.type(profile.getByLabelText('표시 이름'), '이')
@@ -46,15 +47,22 @@ describe('AccountPage', () => {
     expect(global.fetch).toHaveBeenCalledWith('/api/auth/me/profile', expect.objectContaining({
       method: 'PUT', body: JSON.stringify({ displayName: '이', signupRole: 'parent', affiliation: '학원' }),
     }))
-    await vi.waitFor(() => expect(refresh).toHaveBeenCalled())
+    await vi.waitFor(() => expect(setUser).toHaveBeenCalledWith({ ...USER, displayName: '이' }))
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('역할 선택은 가입 회원에게만 보인다', () => {
+    renderPage({ user: { ...USER, selfSignup: false } })
+    expect(section('내 정보').queryByLabelText('역할')).toBeNull()
   })
 
   it('소식 수신 토글은 PUT /api/auth/me/marketing', async () => {
-    renderPage()
+    const { setUser } = renderPage()
     await userEvent.click(screen.getByLabelText('소식·마케팅 수신 동의'))
     expect(global.fetch).toHaveBeenCalledWith('/api/auth/me/marketing', expect.objectContaining({
       method: 'PUT', body: JSON.stringify({ agreed: true }),
     }))
+    await vi.waitFor(() => expect(setUser).toHaveBeenCalledWith(USER))
   })
 
   it('비밀번호 변경과 이메일 폼이 있다', () => {
@@ -65,7 +73,7 @@ describe('AccountPage', () => {
 
   it('탈퇴는 비밀번호를 받아 보내고, 성공하면 홈으로 간다', async () => {
     global.fetch.mockImplementation(() => reply(204))
-    const { refresh } = renderPage()
+    const { refresh, clearUser } = renderPage()
     await userEvent.click(screen.getByRole('button', { name: '회원 탈퇴' }))
     expect(screen.getByText('탈퇴하면 계정 정보가 지워지고 되돌릴 수 없어요')).toBeInTheDocument()
     const withdraw = section('회원 탈퇴')
@@ -75,7 +83,8 @@ describe('AccountPage', () => {
       method: 'POST', body: JSON.stringify({ currentPassword: 'password-1' }),
     }))
     expect(await screen.findByText('홈 도착')).toBeInTheDocument()
-    expect(refresh).toHaveBeenCalled()
+    expect(clearUser).toHaveBeenCalled()
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('탈퇴 실패면 서버 문구', async () => {
