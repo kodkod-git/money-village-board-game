@@ -119,4 +119,18 @@ describe('AdminDashboard', () => {
     const { container } = renderDashboard(null, { loading: true })
     expect(container).toBeEmptyDOMElement()
   })
+
+  it('이메일이 미인증이면 인증 안내를 보여 주고, 설정으로 이동할 수 있다', async () => {
+    renderDashboard(TEACHER)
+    expect(await screen.findByText('이메일을 인증하면 비밀번호를 잊었을 때 재설정할 수 있어요')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '설정으로' }))
+    expect(await screen.findByRole('heading', { name: '설정' })).toBeInTheDocument()
+    expect(screen.queryByText('이메일을 인증하면 비밀번호를 잊었을 때 재설정할 수 있어요')).toBeNull()
+  })
+
+  it('이메일이 인증됐으면 안내가 없다', async () => {
+    renderDashboard({ ...TEACHER, email: 'kim@x.com', emailVerified: true })
+    await screen.findByText('3학년 2반')
+    expect(screen.queryByText('이메일을 인증하면 비밀번호를 잊었을 때 재설정할 수 있어요')).toBeNull()
+  })
 })

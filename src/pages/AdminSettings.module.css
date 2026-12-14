@@ -139,3 +139,31 @@
 
   .logoutBtn { width: 100%; height: 44px; }
 }
+
+.emailStatusRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.verified,
+.unverified {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.verified { color: #1a7f37; background: #dafbe1; }
+.unverified { color: #9a6700; background: #fff8c5; }
+
+.secondaryBtn {
+  font-size: 12px;
+  padding: 4px 10px;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.secondaryBtn:disabled { opacity: 0.5; }

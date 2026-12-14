@@ -277,3 +277,26 @@
   background: #fff;
   font-weight: 700;
 }
+
+.emailNotice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fff8c5;
+  color: #6b4f00;
+  font-size: 13px;
+}
+
+.emailNoticeBtn {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border: 1px solid #d4a72c;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}

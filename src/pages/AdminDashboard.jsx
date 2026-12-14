@@ -25,6 +25,7 @@ export default function AdminDashboard() {
         id: user.id,
         username: user.username ?? user.email,
         email: user.email,
+        emailVerified: Boolean(user.emailVerified),
         displayName: user.displayName,
         role: user.role,
         isSuper: user.role === 'master',
@@ -93,6 +94,12 @@ export default function AdminDashboard() {
       teamStatusDisabled={!selectedClass}
       isSuper={Boolean(profile.isSuper)}
     >
+      {!profile.emailVerified && section !== 'settings' && (
+        <div className={styles.emailNotice} role="note">
+          <span>이메일을 인증하면 비밀번호를 잊었을 때 재설정할 수 있어요</span>
+          <button type="button" className={styles.emailNoticeBtn} onClick={() => handleNavigate('settings')}>설정으로</button>
+        </div>
+      )}
       {section === 'classes' && (
         <AdminClassList profile={profile} onSelectClass={handleSelectClass} onLogout={handleLogout} />
       )}
