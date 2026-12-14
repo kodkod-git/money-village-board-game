@@ -2,7 +2,7 @@
 
 const USER_DEFAULTS = {
   username: null, email: null, displayName: null, role: 'member',
-  passwordHash: '', deactivatedAt: null, lastLoginAt: null,
+  passwordHash: '', deactivatedAt: null, lastLoginAt: null, emailVerifiedAt: null,
 }
 
 function duplicateError() {
@@ -12,6 +12,7 @@ function duplicateError() {
 export function createMemoryAuthDb() {
   const users = new Map()
   const sessions = new Map()
+  const emailTokens = new Map()
   let seq = 0
 
   function assertUnique(candidate, ignoreId) {
@@ -69,7 +70,23 @@ export function createMemoryAuthDb() {
     async deleteExpiredSessions(nowIso) {
       for (const [id, s] of sessions) if (s.expiresAt <= nowIso) sessions.delete(id)
     },
+    async insertEmailToken(token) {
+      emailTokens.set(token.id, { ...token, usedAt: null })
+    },
+    async deleteUnusedEmailTokens(userId, purpose) {
+      for (const [id, t] of emailTokens) if (t.userId === userId && t.purpose === purpose && !t.usedAt) emailTokens.delete(id)
+    },
+    async consumeEmailToken(id, purpose, nowIso) {
+      const t = emailTokens.get(id)
+      if (!t || t.purpose !== purpose || t.usedAt || t.expiresAt <= nowIso) return null
+      t.usedAt = nowIso
+      return { userId: t.userId, email: t.email }
+    },
+    async deleteExpiredEmailTokens(nowIso) {
+      for (const [id, t] of emailTokens) if (t.expiresAt <= nowIso) emailTokens.delete(id)
+    },
     // 테스트에서 저장 상태를 들여다볼 때만 쓴다.
     _sessions: sessions,
+    _emailTokens: emailTokens,
   }
 }

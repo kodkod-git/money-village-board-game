@@ -1,7 +1,7 @@
-// 인증 저장소의 Supabase 구현 (boardgame.users, boardgame.user_sessions).
+// 인증 저장소의 Supabase 구현 (boardgame.users, boardgame.user_sessions, boardgame.user_email_tokens).
 // 로직(users.js, sessions.js)은 이 어댑터 모양만 알고, 테스트는 memoryDb.js를 쓴다.
 
-const USER_COLUMNS = 'id, username, email, display_name, role, password_hash, deactivated_at, last_login_at, created_at'
+const USER_COLUMNS = 'id, username, email, display_name, role, password_hash, deactivated_at, last_login_at, email_verified_at, created_at'
 
 const USER_FIELD_TO_COLUMN = {
   username: 'username',
@@ -11,6 +11,7 @@ const USER_FIELD_TO_COLUMN = {
   passwordHash: 'password_hash',
   deactivatedAt: 'deactivated_at',
   lastLoginAt: 'last_login_at',
+  emailVerifiedAt: 'email_verified_at',
 }
 
 export function toUser(row) {
@@ -24,6 +25,7 @@ export function toUser(row) {
     passwordHash: row.password_hash,
     deactivatedAt: row.deactivated_at,
     lastLoginAt: row.last_login_at,
+    emailVerifiedAt: row.email_verified_at ?? null,
     createdAt: row.created_at,
   }
 }
@@ -44,6 +46,7 @@ function toSession(row) {
 export function createSupabaseAuthDb(supabase) {
   const users = () => supabase.from('users')
   const sessions = () => supabase.from('user_sessions')
+  const emailTokens = () => supabase.from('user_email_tokens')
 
   return {
     async findUserByUsername(username) {
@@ -112,6 +115,33 @@ export function createSupabaseAuthDb(supabase) {
     },
     async deleteExpiredSessions(nowIso) {
       const { error } = await sessions().delete().lte('expires_at', nowIso)
+      if (error) throw error
+    },
+    async insertEmailToken(token) {
+      const { error } = await emailTokens().insert({
+        id: token.id, user_id: token.userId, purpose: token.purpose, email: token.email, expires_at: token.expiresAt,
+      })
+      if (error) throw error
+    },
+    async deleteUnusedEmailTokens(userId, purpose) {
+      const { error } = await emailTokens().delete().eq('user_id', userId).eq('purpose', purpose).is('used_at', null)
+      if (error) throw error
+    },
+    // 조건부 UPDATE 한 번으로 "아직 안 썼고 만료 전"인 토큰만 사용 처리한다. 동시에 두 번 눌러도 한 번만 성공한다.
+    async consumeEmailToken(id, purpose, nowIso) {
+      const { data, error } = await emailTokens()
+        .update({ used_at: nowIso })
+        .eq('id', id)
+        .eq('purpose', purpose)
+        .is('used_at', null)
+        .gt('expires_at', nowIso)
+        .select('user_id, email')
+        .maybeSingle()
+      if (error) throw error
+      return data ? { userId: data.user_id, email: data.email } : null
+    },
+    async deleteExpiredEmailTokens(nowIso) {
+      const { error } = await emailTokens().delete().lte('expires_at', nowIso)
       if (error) throw error
     },
   }
