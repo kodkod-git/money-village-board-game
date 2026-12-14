@@ -25,6 +25,10 @@ import { createAccessGate, createClassPassLoader, canUseClass } from './auth/acc
 import { createClassPassRouter, buildJoinUrl } from './auth/classPassRoutes.js'
 import { createSocketAuth } from './auth/socketAuth.js'
 import { createEmailTokenService } from './auth/emailTokens.js'
+import { createSignupRouter } from './auth/signupRoutes.js'
+import { createAccountRouter } from './auth/accountRoutes.js'
+import { createAuthEvents } from './auth/authEvents.js'
+import { cspOptions, createCspReportRouter } from './csp.js'
 import { resolveMailConfig } from './mail/config.js'
 import { createMailer } from './mail/mailer.js'
 import { parseAllowedOrigins, isOriginAllowed, maskRows, createLimiter, LOGIN_TOO_MANY } from './security.js'
@@ -62,15 +66,16 @@ const classPassSecret = resolveClassPassSecret()
 const mailConfig = resolveMailConfig()
 const mailer = createMailer({ config: mailConfig })
 const emailTokens = createEmailTokenService({ db: authDb })
+const authEvents = createAuthEvents({ db: authDb })
 const FORBIDDEN_BODY = { error: '권한이 없습니다', code: 'FORBIDDEN' }
 io.use(createSocketAuth({ sessions, secret: classPassSecret }))
 
 // Railway 프록시 뒤에서 req.ip가 실제 접속 IP가 되도록 한다 (로그인 시도 제한에 필요).
 app.set('trust proxy', 1)
-// CSP는 Vite 빌드·외부 리소스 확인 후 별도로 켠다.
+// CSP: 운영에서만, 기본 Report-Only (server/csp.js). 관찰 뒤 CSP_ENFORCE=true로 실제 적용한다.
 // 카카오 공유: SDK가 Referer로 도메인을 확인하고, PC 공유는 팝업(opener)으로 통신하므로 두 값을 완화한다.
 app.use(helmet({
-  contentSecurityPolicy: false,
+  contentSecurityPolicy: cspOptions({ appOrigin: mailConfig.appOrigin }),
   referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
 }))
@@ -87,6 +92,8 @@ app.use((req, res, next) => cors({
   origin: (origin, cb) => cb(null, isOriginAllowed(origin, allowedOrigins, req.headers.host)),
 })(req, res, next))
 app.use(express.json())
+// CSP 위반 보고: 브라우저가 보내는 요청이라 Origin 확인·세션 앞에 둔다. IP당 10분 60회.
+app.use('/api/csp-report', createCspReportRouter({ limiter: createLimiter({ key: 'ip', limit: 60, skipSuccessful: false }) }))
 app.use('/api', loadSession)
 app.use('/api', requireSameOrigin(allowedOrigins))
 app.use('/api', createClassPassLoader({ secret: classPassSecret }))
@@ -401,8 +408,30 @@ app.use('/api/auth', createAuthRouter({
   ],
   // 토큰을 받는 경로: IP당 10분 30회
   tokenLimiter: createLimiter({ key: 'ip', limit: 30 }),
+  authEvents,
 }))
-app.use('/api/admin/users', createUserAdminRouter({ users, sessions, accountLimiter: createLimiter({ key: 'ip' }) }))
+app.use('/api/auth', createSignupRouter({
+  users,
+  emailTokens,
+  mailer,
+  appOrigin: mailConfig.appOrigin,
+  authEvents,
+  // 가입 요청: IP당 1시간 10회 + IP·이메일당 10분 3회 (성공도 센다)
+  signupLimiters: [
+    createLimiter({ key: 'ip', limit: 10, windowMs: 60 * 60 * 1000, skipSuccessful: false }),
+    createLimiter({ key: 'ip+email', limit: 3, skipSuccessful: false }),
+  ],
+}))
+app.use('/api/auth', createAccountRouter({
+  users,
+  sessions,
+  emailTokens,
+  authEvents,
+  secureCookies,
+  // 탈퇴: 계정당 10분 5회 실패까지
+  withdrawLimiter: createLimiter({ key: 'user' }),
+}))
+app.use('/api/admin/users', createUserAdminRouter({ users, sessions, accountLimiter: createLimiter({ key: 'ip' }), authEvents }))
 
 // 교사 화면의 수업 QR 주소. 당일 한국 시간 자정까지 유효한 입장권 토큰을 붙인다.
 app.get('/api/admin/classes/:classId/join-link', requireAdmin, async (req, res) => {
@@ -1026,6 +1055,8 @@ const SESSION_PRUNE_INTERVAL_MS = 6 * 60 * 60 * 1000
 function pruneSessions() {
   sessions.pruneExpired().catch(err => console.error('Failed to prune sessions:', err))
   emailTokens.pruneExpired().catch(err => console.error('Failed to prune email tokens:', err))
+  authEvents.pruneOld().catch(err => console.error('Failed to prune auth events:', err))
+  users.pruneUnverifiedSignups().catch(err => console.error('Failed to prune unverified signups:', err))
 }
 pruneSessions()
 setInterval(pruneSessions, SESSION_PRUNE_INTERVAL_MS).unref()
