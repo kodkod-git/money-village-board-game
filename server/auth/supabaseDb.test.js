@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
-import { toUser, toUserRow } from './supabaseDb.js'
+import { toUser, toUserRow, createSupabaseAuthDb } from './supabaseDb.js'
 
 describe('toUser', () => {
   it('DB 행을 사용자 객체로 바꾼다', () => {
@@ -22,5 +22,41 @@ describe('toUserRow', () => {
   it('아는 필드만 열 이름으로 바꾼다', () => {
     expect(toUserRow({ displayName: '김', passwordHash: 'h', deactivatedAt: 'x', emailVerifiedAt: 'y', id: 'ignored', foo: 1 }))
       .toEqual({ display_name: '김', password_hash: 'h', deactivated_at: 'x', email_verified_at: 'y' })
+  })
+})
+
+describe('consumeEmailToken', () => {
+  // 1회 사용 보장은 조건부 UPDATE의 필터에 달려 있으므로, 필터가 빠지지 않았는지 호출 기록으로 확인한다.
+  function fakeSupabase(result) {
+    const calls = []
+    const builder = new Proxy({}, {
+      get(_target, prop) {
+        if (prop === 'then') return (resolve, reject) => Promise.resolve(result).then(resolve, reject)
+        return (...args) => { calls.push([prop, ...args]); return builder }
+      },
+    })
+    return { calls, supabase: { from: table => { calls.push(['from', table]); return builder } } }
+  }
+
+  it('안 썼고 만료 전이고 목적이 같은 토큰만 사용 처리한다', async () => {
+    const { calls, supabase } = fakeSupabase({ data: { user_id: 'u1', email: 'a@x.com' }, error: null })
+    const db = createSupabaseAuthDb(supabase)
+    const result = await db.consumeEmailToken('hash1', 'reset_password', '2026-12-14T00:00:00.000Z')
+    expect(result).toEqual({ userId: 'u1', email: 'a@x.com' })
+    expect(calls).toEqual(expect.arrayContaining([
+      ['from', 'user_email_tokens'],
+      ['update', { used_at: '2026-12-14T00:00:00.000Z' }],
+      ['eq', 'id', 'hash1'],
+      ['eq', 'purpose', 'reset_password'],
+      ['is', 'used_at', null],
+      ['gt', 'expires_at', '2026-12-14T00:00:00.000Z'],
+      ['maybeSingle'],
+    ]))
+  })
+
+  it('맞는 행이 없으면 null', async () => {
+    const { supabase } = fakeSupabase({ data: null, error: null })
+    const db = createSupabaseAuthDb(supabase)
+    expect(await db.consumeEmailToken('hash1', 'verify_email', '2026-12-14T00:00:00.000Z')).toBeNull()
   })
 })
