@@ -25,6 +25,22 @@ describe('약관·처리방침', () => {
     }
   })
 
+  it('처리방침 조항은 정해진 순서대로 나오고 목차와 이어진다', () => {
+    const { container } = renderPage(PrivacyPage)
+    const headings = [...container.querySelectorAll('h2')]
+    const keywords = [
+      '처리목적', '보유기간', '항목', '만 14세 미만', '제3자 제공', '위탁', '국외', '파기', '권리', '안전성',
+      '자동 수집 장치', '행태정보', '수집출처', '보호책임자', '구제방법', '보호 노력', '변경',
+    ]
+    expect(headings).toHaveLength(keywords.length)
+    keywords.forEach((word, i) => {
+      expect(headings[i].textContent).toContain(`제${i + 1}조(`)
+      expect(headings[i].textContent).toContain(word)
+    })
+    const links = [...container.querySelectorAll('nav a')].map(a => a.getAttribute('href').slice(1))
+    expect(links).toEqual(headings.map(h => h.id))
+  })
+
   it('긴 문서라 페이지 전체를 스크롤한다 (home-mode)', () => {
     const { unmount } = renderPage(PrivacyPage)
     expect(document.body.classList.contains('home-mode')).toBe(true)

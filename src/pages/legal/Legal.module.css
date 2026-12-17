@@ -8,3 +8,12 @@
 .doc th, .doc td { border: 1px solid #e1e4e8; padding: 6px 8px; text-align: left; vertical-align: top; }
 .blank { background: #fff3b0; padding: 0 2px; }
 .back { margin-top: 32px; }
+.doc h3 { font-size: 15px; margin: 20px 0 8px; }
+.doc ul { margin: 8px 0; padding-left: 20px; list-style: disc; }
+.doc li { margin: 4px 0; }
+.doc a { color: #1a56c4; text-decoration: underline; }
+.tableWrap { overflow-x: auto; }
+.tableWrap table { word-break: keep-all; overflow-wrap: anywhere; }
+.tableWrap table:has(th:nth-child(3)) { min-width: 560px; }
+.toc { background: #f7f7f8; border-radius: 8px; padding: 12px 16px; margin: 16px 0; font-size: 14px; }
+.toc ol { margin: 0; padding: 0; list-style: none; }
