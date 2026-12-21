@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -34,17 +34,30 @@ async function fillAll() {
 beforeEach(() => mockApi())
 
 describe('SignupPage', () => {
-  it('가입이 닫혀 있으면 준비 중 안내', async () => {
+  it('가입이 닫혀 있으면 미리보기 안내가 뜨고, 입력은 되지만 보낼 수 없다', async () => {
     mockApi({ enabled: false })
     renderPage()
-    expect(await screen.findByRole('heading', { name: '회원가입은 준비 중이에요' })).toBeInTheDocument()
+    expect(await screen.findByText('미리보기 화면이에요. 회원가입은 아직 열리지 않았어요.')).toBeInTheDocument()
+    await fillAll()
+    expect(screen.getByLabelText('이메일')).toHaveValue('kim@x.com')
+    const submit = screen.getByRole('button', { name: '준비 중' })
+    expect(submit).toBeDisabled()
+    fireEvent.submit(submit.closest('form'))
+    expect(global.fetch).not.toHaveBeenCalledWith('/api/auth/signup', expect.anything())
   })
 
-  it('이미 로그인되어 있으면 가입 폼 대신 안내와 내 정보 링크', async () => {
+  it('이미 로그인되어 있으면 가입 폼 대신 안내와 내 계정 링크', async () => {
     renderPage({ user: { id: 'u', email: 'kim@x.com', role: 'member' } })
     expect(await screen.findByText('이미 로그인되어 있어요')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '내 정보로' })).toHaveAttribute('href', '/account')
+    expect(screen.getByRole('link', { name: '내 계정으로' })).toHaveAttribute('href', '/account')
     expect(screen.queryByLabelText('이메일')).toBeNull()
+  })
+
+  it('구역 순서는 나이 확인 → 정보 입력 → 동의', async () => {
+    renderPage()
+    await screen.findByLabelText('만 14세 이상입니다')
+    const legends = screen.getAllByRole('group').map(g => g.querySelector('legend').textContent)
+    expect(legends).toEqual(['나이 확인', '정보 입력', '동의'])
   })
 
   it('만 14세 미만이면 가입 대신 안내', async () => {

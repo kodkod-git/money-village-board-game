@@ -55,7 +55,7 @@ export default function HeaderAuth({ onNavigate }) {
           {isStaffRole(user.role) && (
             <li><Link to="/admin" className={styles.menuItem} onClick={() => { setOpen(false); onNavigate?.() }}>관리자 화면</Link></li>
           )}
-          <li><Link to="/account" className={styles.menuItem} onClick={() => { setOpen(false); onNavigate?.() }}>내 정보</Link></li>
+          <li><Link to="/account" className={styles.menuItem} onClick={() => { setOpen(false); onNavigate?.() }}>내 계정</Link></li>
           <li>
             <button
               type="button"

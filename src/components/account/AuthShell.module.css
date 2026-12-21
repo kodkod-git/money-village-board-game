@@ -1,0 +1,31 @@
+/* 게임 프레임 없이 흰 바탕이 화면 전체를 채운다. 내용이 길면 페이지가 스크롤된다. */
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 40px 16px;
+  background: #ffffff;
+  color: var(--admin-text);
+  font-family: 'PretendardVariable', 'Pretendard', system-ui, sans-serif;
+}
+
+.header { margin-bottom: 24px; text-align: center; }
+
+.title { font-size: 28px; font-weight: 800; color: var(--admin-text); }
+
+.subtitle {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--admin-text-2);
+  overflow-wrap: anywhere;
+}
+
+.footer { margin-top: 20px; }
+
+@media (max-width: 767px) {
+  .title { font-size: 24px; }
+  .subtitle { font-size: 14px; }
+}

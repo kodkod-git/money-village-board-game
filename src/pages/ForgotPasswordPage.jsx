@@ -1,13 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import BackButton from '../components/BackButton'
-import useBodyClass from '../hooks/useBodyClass'
+import AuthShell from '../components/account/AuthShell'
+import ui from '../components/account/account.module.css'
 import { postJson } from '../auth/postJson'
-import styles from './NameInput.module.css'
-import loginStyles from './LoginPage.module.css'
 
 export default function ForgotPasswordPage() {
-  useBodyClass('onboarding-mode')
   const [email, setEmail] = useState('')
   const [done, setDone] = useState(false)
   const [error, setError] = useState('')
@@ -24,35 +21,33 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className={styles.page}>
-      <BackButton />
-      <div className={styles.header}>
-        <h1 className={styles.title}>비밀번호 찾기</h1>
-        <p className={styles.subtitle}>계정에 등록하고 인증한 이메일을 입력해 주세요</p>
-      </div>
-      <form className={styles.card} onSubmit={handleSubmit}>
+    <AuthShell
+      title="비밀번호 찾기"
+      subtitle="계정에 등록하고 인증한 이메일을 입력해 주세요"
+      footer={<p className={ui.hint}><Link to="/login">로그인으로 돌아가기</Link></p>}
+    >
+      <form className={ui.form} onSubmit={handleSubmit}>
         {done ? (
-          <p role="status">가입된 인증 이메일이면 재설정 메일을 보냈어요. 메일함을 확인해 주세요</p>
+          <p role="status" className={ui.notice}>가입된 인증 이메일이면 재설정 메일을 보냈어요. 메일함을 확인해 주세요</p>
         ) : (
           <>
-            <div className={styles.inputGroup}>
-              <label className={styles.label} htmlFor="forgot-email">이메일</label>
+            <div className={ui.field}>
+              <label className={ui.label} htmlFor="forgot-email">이메일</label>
               <input
                 id="forgot-email"
-                className={styles.input}
+                className={ui.input}
                 type="email"
                 autoComplete="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
               />
             </div>
-            {error && <p className={loginStyles.error} role="alert">{error}</p>}
-            <button type="submit" className={styles.gradBtn} disabled={busy}>재설정 메일 받기</button>
+            {error && <p className={ui.error} role="alert">{error}</p>}
+            <button type="submit" className={ui.primaryBtn} disabled={busy}>재설정 메일 받기</button>
           </>
         )}
-        <p className={loginStyles.hint}>아이디로만 로그인하는 계정은 관리자에게 문의해 주세요</p>
-        <p className={loginStyles.hint}><Link to="/login">로그인으로 돌아가기</Link></p>
+        <p className={`${ui.hint} ${ui.centered}`}>아이디로만 로그인하는 계정은 관리자에게 문의해 주세요</p>
       </form>
-    </div>
+    </AuthShell>
   )
 }

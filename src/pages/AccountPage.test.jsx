@@ -72,6 +72,17 @@ describe('AccountPage', () => {
     expect(screen.getByRole('heading', { name: '이메일' })).toBeInTheDocument()
   })
 
+  it('관리자 화면 링크는 교사 이상에게만 보인다', () => {
+    renderPage()
+    expect(screen.getByRole('link', { name: '홈으로' })).toHaveAttribute('href', '/')
+    expect(screen.queryByRole('link', { name: '관리자 화면' })).toBeNull()
+  })
+
+  it('교사에게는 관리자 화면 링크가 보인다', () => {
+    renderPage({ user: { ...USER, role: 'teacher' } })
+    expect(screen.getByRole('link', { name: '관리자 화면' })).toHaveAttribute('href', '/admin')
+  })
+
   it('탈퇴는 비밀번호를 받아 보내고, 성공하면 홈으로 간다', async () => {
     global.fetch.mockImplementation(() => reply(204))
     const { refresh, clearUser } = renderPage()

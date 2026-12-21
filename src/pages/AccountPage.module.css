@@ -1,7 +1,39 @@
-.page { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
-.title { font-size: 22px; margin: 0; }
-.check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-.withdrawOpen { align-self: flex-start; background: none; border: none; color: #cf222e; text-decoration: underline; cursor: pointer; font-size: 13px; }
-.danger { border: 1px solid #ffcecb; }
-.withdrawBtn { margin-top: 8px; padding: 8px 14px; border: none; border-radius: 8px; background: #cf222e; color: #fff; cursor: pointer; }
-.withdrawBtn:disabled { opacity: 0.5; }
+/* 상단 바는 관리자 설정 화면(AdminSettings.module.css)과 같은 모양이다. */
+.page {
+  min-height: 100dvh;
+  background: var(--admin-bg);
+  color: var(--admin-text);
+  font-family: 'PretendardVariable', 'Pretendard', system-ui, sans-serif;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 60px;
+  padding: 8px 25px;
+  background: var(--admin-surface);
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.title { font-size: 18px; font-weight: 700; }
+
+.subtitle { margin-top: 2px; font-size: 11px; color: var(--admin-text-3); }
+
+.nav { display: flex; flex-shrink: 0; gap: 16px; }
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 16px 48px;
+}
+
+.withdrawActions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+@media (max-width: 767px) {
+  .header { padding: 8px 16px; }
+  .content { padding-top: 16px; }
+}

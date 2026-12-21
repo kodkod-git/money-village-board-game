@@ -47,8 +47,8 @@
   height: 36px;
   border-radius: var(--admin-r-sm);
   border: none;
-  background: var(--admin-text);
-  color: var(--admin-surface);
+  background: var(--admin-blue);
+  color: #ffffff;
   font-size: 13px;
   font-weight: 700;
 }

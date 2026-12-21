@@ -18,7 +18,7 @@ import styles from './AdminDashboard.module.css'
 const DESKTOP_ONLY_SECTIONS = ['responses', 'all-results', 'efti-record']
 
 export default function AdminDashboard() {
-  const { user, loading, logout, refresh } = useAuth()
+  const { user, loading, logout } = useAuth()
   const navigate = useNavigate()
   // 기존 하위 화면들이 쓰던 profile 모양(username, isSuper)을 유지한다.
   const profile = useMemo(() => (user && isStaffRole(user.role)
@@ -65,6 +65,12 @@ export default function AdminDashboard() {
     setSection('team-status')
   }
 
+  // 'account'는 관리자 화면 밖(/account)으로 나간다.
+  function openSection(key) {
+    if (key === 'account') navigate('/account')
+    else setSection(key)
+  }
+
   function handleNavigate(key) {
     if ((key === 'team-status' || key === 'ranking') && !selectedClass) return
     if ((key === 'responses' || key === 'all-results') && !profile?.isSuper) return
@@ -72,7 +78,7 @@ export default function AdminDashboard() {
       setPendingSection(key)
       return
     }
-    setSection(key)
+    openSection(key)
   }
 
   if (loading || !user) return null
@@ -98,10 +104,10 @@ export default function AdminDashboard() {
       teamStatusDisabled={!selectedClass}
       isSuper={Boolean(profile.isSuper)}
     >
-      {!profile.emailVerified && section !== 'settings' && (
+      {!profile.emailVerified && (
         <div className={styles.emailNotice} role="note">
           <span>이메일을 인증하면 비밀번호를 잊었을 때 재설정할 수 있어요</span>
-          <button type="button" className={styles.emailNoticeBtn} onClick={() => handleNavigate('settings')}>설정으로</button>
+          <button type="button" className={styles.emailNoticeBtn} onClick={() => handleNavigate('account')}>내 계정으로</button>
         </div>
       )}
       {section === 'classes' && (
@@ -138,12 +144,12 @@ export default function AdminDashboard() {
           onCancel={() => setPendingSection(null)}
           onConfirm={() => {
             setEftiDirty(false)
-            setSection(pendingSection)
+            openSection(pendingSection)
             setPendingSection(null)
           }}
         />
       )}
-      {section === 'settings' && <AdminSettings profile={profile} onLogout={handleLogout} onAccountChanged={refresh} />}
+      {section === 'settings' && <AdminSettings profile={profile} onLogout={handleLogout} />}
     </AdminShell>
   )
 }

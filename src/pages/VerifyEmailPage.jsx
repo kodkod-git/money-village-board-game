@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import useBodyClass from '../hooks/useBodyClass'
+import AuthShell from '../components/account/AuthShell'
+import ui from '../components/account/account.module.css'
 import { useAuth } from '../auth/AuthProvider'
 import { postJson } from '../auth/postJson'
 import useTokenFromUrl from '../auth/useTokenFromUrl'
-import styles from './NameInput.module.css'
-import loginStyles from './LoginPage.module.css'
 
 const TITLES = {
   pending: ['이메일 확인 중', '잠시만 기다려 주세요'],
@@ -20,7 +19,6 @@ const TITLES = {
 const isTemporaryFailure = status => status === 0 || status === 429 || status >= 500
 
 export default function VerifyEmailPage() {
-  useBodyClass('onboarding-mode')
   const token = useTokenFromUrl()
   const { user, refresh } = useAuth()
   const [status, setStatus] = useState(token ? 'pending' : 'invalid')
@@ -58,19 +56,15 @@ export default function VerifyEmailPage() {
   const canResend = Boolean(user) && (status === 'expired' || status === 'invalid')
 
   return (
-    <div className={styles.page}>
-      <div className={styles.header}>
-        <h1 className={styles.title}>{title}</h1>
-        <p className={styles.subtitle}>{subtitle}</p>
-      </div>
+    <AuthShell title={title} subtitle={subtitle}>
       {status !== 'pending' && (
-        <div className={styles.card}>
-          {canResend && <button type="button" className={styles.gradBtn} onClick={handleResend}>인증 메일 다시 보내기</button>}
-          {resendMessage && <p role="status">{resendMessage}</p>}
-          {status === 'ok' && signupCompleted && <p className={loginStyles.hint}><Link to="/login">로그인하기</Link></p>}
-          <p className={loginStyles.hint}><Link to="/">홈으로</Link></p>
-        </div>
+        <>
+          {canResend && <button type="button" className={ui.primaryBtn} onClick={handleResend}>인증 메일 다시 보내기</button>}
+          {resendMessage && <p role="status" className={ui.hint}>{resendMessage}</p>}
+          {status === 'ok' && signupCompleted && <Link className={ui.primaryBtn} to="/login">로그인하기</Link>}
+          <Link className={ui.secondaryBtn} to="/">홈으로</Link>
+        </>
       )}
-    </div>
+    </AuthShell>
   )
 }

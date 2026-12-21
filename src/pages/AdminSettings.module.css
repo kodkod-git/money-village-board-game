@@ -34,136 +34,38 @@
   padding: 24px;
 }
 
-.card {
-  display: flex;
+.content .accountBox {
+  flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  max-width: 480px;
-  background: var(--admin-surface);
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-r-lg);
-  padding: 18px 20px;
 }
 
-.label {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--admin-text-3);
+.accountLabel {
   margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--admin-text-2);
 }
 
 .username {
   font-size: 15px;
   font-weight: 700;
   color: var(--admin-text);
+  overflow-wrap: anywhere;
 }
 
-.logoutBtn {
-  height: 36px;
-  padding: 0 16px;
-  border-radius: var(--admin-r-sm);
-  border: 1px solid var(--admin-border);
-  background: var(--admin-bg);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--admin-text-2);
-}
-
-.formCard {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 480px;
-  margin-top: 16px;
-  background: var(--admin-surface);
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-r-lg);
-  padding: 18px 20px;
-}
-
-.formTitle {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--admin-text);
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-}
-
-.input {
-  height: 38px;
-  padding: 0 12px;
-  border-radius: var(--admin-r-sm);
-  border: 1px solid var(--admin-border);
-  background: var(--admin-bg);
-  font-size: 14px;
-  color: var(--admin-text);
-}
-
-.primaryBtn {
-  height: 38px;
-  border-radius: var(--admin-r-sm);
-  border: none;
-  background: var(--admin-text);
-  color: var(--admin-surface);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.primaryBtn:disabled { opacity: 0.5; }
-
-.ok { font-size: 12px; color: #1a7f37; }
-
-.error { font-size: 12px; color: #d1242f; }
-
-.formHint {
-  font-size: 12px;
-  color: var(--admin-text-3);
-}
+.actions { display: flex; flex-shrink: 0; gap: 8px; }
 
 @media (max-width: 767px) {
-  .formCard { max-width: none; }
-
   .header { padding: 0 16px; }
 
   .content { padding: 16px; }
 
-  .card {
+  .content .accountBox {
     flex-direction: column;
     align-items: stretch;
-    gap: 16px;
     max-width: none;
   }
 
-  .logoutBtn { width: 100%; height: 44px; }
+  .actions > * { flex: 1; }
 }
-
-.emailStatusRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.verified,
-.unverified {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
-}
-
-.verified { color: #1a7f37; background: #dafbe1; }
-.unverified { color: #9a6700; background: #fff8c5; }
-
-.secondaryBtn {
-  font-size: 12px;
-  padding: 4px 10px;
-  border: 1px solid #d0d7de;
-  border-radius: 6px;
-  background: #fff;
-  cursor: pointer;
-}
-
-.secondaryBtn:disabled { opacity: 0.5; }

@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import BackButton from '../components/BackButton'
-import useBodyClass from '../hooks/useBodyClass'
+import AuthShell from '../components/account/AuthShell'
+import ui from '../components/account/account.module.css'
 import { useAuth } from '../auth/AuthProvider'
 import useSignupConfig from '../auth/useSignupConfig'
-import styles from './NameInput.module.css'
-import loginStyles from './LoginPage.module.css'
+import styles from './LoginPage.module.css'
 
 // 같은 사이트 경로만 돌아갈 곳으로 받는다 (외부 주소로 보내는 피싱 방지).
 export function safeNextPath(next) {
@@ -16,11 +15,9 @@ export function safeNextPath(next) {
   return next
 }
 
-// 팀코드·이름 입력과 같은 폰 프레임(onboarding-mode)을 쓴다.
 export default function LoginPage() {
-  useBodyClass('onboarding-mode')
   const { login } = useAuth()
-  const { signupEnabled } = useSignupConfig()
+  const { loading: configLoading, signupEnabled } = useSignupConfig()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const next = safeNextPath(searchParams.get('next'))
@@ -44,29 +41,28 @@ export default function LoginPage() {
   }
 
   return (
-    <div className={styles.page}>
-      <BackButton />
-      <div className={styles.header}>
-        <h1 className={styles.title}>로그인</h1>
-        <p className={styles.subtitle}>머니빌리지 계정으로 로그인해주세요</p>
-      </div>
-      <form className={styles.card} onSubmit={handleSubmit}>
-        <div className={styles.inputGroup}>
-          <label className={styles.label} htmlFor="login-id">아이디 또는 이메일</label>
+    <AuthShell
+      title="로그인"
+      subtitle="머니빌리지 계정으로 로그인해주세요"
+      footer={<p className={ui.hint}><a href="/terms">이용약관</a> · <a href="/privacy">개인정보 처리방침</a></p>}
+    >
+      <form className={ui.form} onSubmit={handleSubmit}>
+        <div className={ui.field}>
+          <label className={ui.label} htmlFor="login-id">아이디 또는 이메일</label>
           <input
             id="login-id"
-            className={styles.input}
+            className={ui.input}
             placeholder="아이디 또는 이메일"
             autoComplete="username"
             value={loginValue}
             onChange={e => setLoginValue(e.target.value)}
           />
         </div>
-        <div className={styles.inputGroup}>
-          <label className={styles.label} htmlFor="login-password">비밀번호</label>
+        <div className={ui.field}>
+          <label className={ui.label} htmlFor="login-password">비밀번호</label>
           <input
             id="login-password"
-            className={styles.input}
+            className={ui.input}
             type="password"
             placeholder="비밀번호"
             autoComplete="current-password"
@@ -74,18 +70,23 @@ export default function LoginPage() {
             onChange={e => setPassword(e.target.value)}
           />
         </div>
-        <label className={loginStyles.remember}>
-          <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
-          로그인 상태 유지
-        </label>
-        {error && <p className={loginStyles.error} role="alert">{error}</p>}
-        <button type="submit" className={styles.gradBtn} disabled={busy}>로그인하기</button>
-        <p className={loginStyles.hint}><Link to="/forgot-password">비밀번호를 잊었어요</Link></p>
-        {signupEnabled
-          ? <p className={loginStyles.hint}>처음이신가요? <Link to="/signup">회원가입</Link></p>
-          : <p className={loginStyles.hint}>계정은 마스터 관리자에게 요청해주세요</p>}
-        <p className={loginStyles.hint}><a href="/terms">이용약관</a> · <a href="/privacy">개인정보 처리방침</a></p>
+        <div className={ui.row}>
+          <label className={ui.check}>
+            <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
+            로그인 상태 유지
+          </label>
+          <Link to="/forgot-password" className={ui.link}>비밀번호를 잊었어요</Link>
+        </div>
+        {error && <p className={ui.error} role="alert">{error}</p>}
+        <div className={styles.actions}>
+          <button type="submit" className={ui.primaryBtn} disabled={busy}>로그인하기</button>
+          {/* 가입이 열렸을 때만 보인다. 확인 중에도 signupEnabled는 false라 숨겨진다. */}
+          {signupEnabled && <Link to="/signup" className={ui.secondaryBtn}>회원가입</Link>}
+        </div>
+        {!configLoading && !signupEnabled && (
+          <p className={`${ui.hint} ${ui.centered}`}>계정은 마스터 관리자에게 요청해주세요</p>
+        )}
       </form>
-    </div>
+    </AuthShell>
   )
 }

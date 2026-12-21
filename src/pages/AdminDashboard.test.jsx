@@ -19,7 +19,10 @@ function renderDashboard(user = MASTER, extra = {}) {
     <TestAuthProvider user={user} {...extra}>
       <SocketProvider>
         <MemoryRouter initialEntries={['/admin']}>
-          <AdminDashboard />
+          <Routes>
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/account" element={<p>내 계정 도착</p>} />
+          </Routes>
         </MemoryRouter>
       </SocketProvider>
     </TestAuthProvider>
@@ -131,12 +134,11 @@ describe('AdminDashboard', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('이메일이 미인증이면 인증 안내를 보여 주고, 설정으로 이동할 수 있다', async () => {
+  it('이메일이 미인증이면 인증 안내를 보여 주고, 내 계정으로 이동할 수 있다', async () => {
     renderDashboard(TEACHER)
     expect(await screen.findByText('이메일을 인증하면 비밀번호를 잊었을 때 재설정할 수 있어요')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: '설정으로' }))
-    expect(await screen.findByRole('heading', { name: '설정' })).toBeInTheDocument()
-    expect(screen.queryByText('이메일을 인증하면 비밀번호를 잊었을 때 재설정할 수 있어요')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: '내 계정으로' }))
+    expect(await screen.findByText('내 계정 도착')).toBeInTheDocument()
   })
 
   it('이메일이 인증됐으면 안내가 없다', async () => {

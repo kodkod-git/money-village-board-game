@@ -73,10 +73,11 @@ describe('LoginPage', () => {
     resolve({ ok: false, error: 'x' })
   })
 
-  it('계정 안내 문구와 폰 프레임 모드를 쓴다', () => {
+  it('게임 프레임을 쓰지 않고 뒤로 버튼이 없다', () => {
     renderAt('/login', vi.fn())
-    expect(screen.getByText('계정은 마스터 관리자에게 요청해주세요')).toBeInTheDocument()
-    expect(document.body).toHaveClass('onboarding-mode')
+    expect(document.body).toHaveClass('home-mode')
+    expect(document.body).not.toHaveClass('onboarding-mode')
+    expect(screen.queryByRole('button', { name: '뒤로 가기' })).toBeNull()
   })
 })
 
@@ -96,10 +97,17 @@ describe('LoginPage 가입 링크', () => {
     expect(screen.queryByText('계정은 마스터 관리자에게 요청해주세요')).toBeNull()
   })
 
-  it('가입이 닫혀 있으면 기존 안내', async () => {
+  it('가입이 닫혀 있으면 회원가입 링크 없이 계정 안내만 보인다', async () => {
     global.fetch = vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ signupEnabled: false }) }))
     renderAt('/login')
     expect(await screen.findByText('계정은 마스터 관리자에게 요청해주세요')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: '회원가입' })).toBeNull()
+  })
+
+  it('가입 여부를 확인하는 동안에는 회원가입 링크도 안내도 없다', () => {
+    global.fetch = vi.fn(() => new Promise(() => {}))
+    renderAt('/login')
+    expect(screen.queryByRole('link', { name: '회원가입' })).toBeNull()
+    expect(screen.queryByText('계정은 마스터 관리자에게 요청해주세요')).toBeNull()
   })
 })
